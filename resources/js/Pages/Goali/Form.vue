@@ -366,7 +366,7 @@ const submit = () => {
                 maxlength="255" required />
               <InputError :message="form.errors.destination" class="mt-2" />
             </div>
-            <div>
+            <div class="md:col-span-2">
               <label for="passenger"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Passageiro
                 <span>*</span></label>
