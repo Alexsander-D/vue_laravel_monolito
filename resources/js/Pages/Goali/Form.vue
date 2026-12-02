@@ -298,7 +298,7 @@ const submit = () => {
                 <span>*</span></label>
               <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input v-model="useRegisteredCompany" type="checkbox" class="rounded border-gray-300 text-cyan-700"
-                  :disabled="!props.companies.length" @change="toggleCompanyMode" />
+                  :disabled="!props.companies.length" @change="toggleCompanyMode" hidden/>
                 Usar empresa cadastrada
               </label>
               <div v-if="useRegisteredCompany" class="mt-1">
