@@ -514,9 +514,6 @@ onBeforeUnmount(() => {
               <a v-if="props.canCreateTrips" :href="route('goali.form')"
                 class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Criar
                 Corrida</a>
-              <a :href="reportUrl"
-                class="inline-flex min-h-11 items-center justify-center rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800">Exportar
-                Excel</a>
             </div>
           </header>
 

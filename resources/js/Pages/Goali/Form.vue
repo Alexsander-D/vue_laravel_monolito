@@ -236,7 +236,7 @@ const submit = () => {
           <form class="grid min-w-0 grid-cols-1 gap-x-4 gap-y-4 sm:gap-x-6 sm:gap-y-5 md:grid-cols-2"
             @submit.prevent="submit">
 
-            <div>
+            <div  class="md:col-span-2">
               <label for="responsible"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Usuário responsável
                 <span>*</span></label>
@@ -294,7 +294,7 @@ const submit = () => {
             </div>
             <div>
               <label for="solicitation"
-                class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Solicitação
+                class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Empresa
                 <span>*</span></label>
               <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input v-model="useRegisteredCompany" type="checkbox" class="rounded border-gray-300 text-cyan-700"
@@ -391,7 +391,7 @@ const submit = () => {
                 autocomplete="off" placeholder="Informe observações sobre a corrida" />
               <InputError :message="form.errors.observation" class="mt-2" />
             </div>
-            <div>
+            <div class="md:col-span-2">
               <label for="amount"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Valor (R$)
                 <span>*</span></label>

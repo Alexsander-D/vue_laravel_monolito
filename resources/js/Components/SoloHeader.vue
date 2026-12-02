@@ -127,16 +127,21 @@ onUnmounted(() => {
 
     <!-- LOGOMARCA -->
     <div :class="{ 'hidden lg:flex': isMenuOpen }"
-      class="absolute left-1/2 flex -translate-x-1/2 items-center justify-start lg:static lg:translate-x-0">
+      class="flex min-w-0 flex-1 flex-col items-center justify-center px-1 text-center lg:flex-none lg:px-0">
       <Link
-        class="flex-none rounded-md text-xl inline-block font-semibold focus:outline-none focus:opacity-80 flex items-center"
+        class="flex min-w-0 flex-col items-center rounded-md text-xl font-semibold focus:outline-none focus:opacity-80"
         :href="$page.props.auth?.user ? route('dashboard') : route('goali.form')"
         :aria-label="logoText || currentTeamName || 'Logomarca'">
-        <img v-if="logoImage" :src="logoImage" :alt="currentTeamName || 'Logomarca'" class="h-12 w-28 bg-transparent object-contain sm:h-16 sm:w-36" />
+        <img v-if="logoImage" :src="logoImage" :alt="currentTeamName || 'Logomarca'"
+          class="h-auto w-12 max-w-full bg-transparent object-contain sm:w-14 lg:w-16" />
         <span v-else-if="logoText" class="text-lg font-semibold stringColor sm:text-xl">
           {{ logoText }}
         </span>
       </Link>
+      <p v-if="normalizedTeamName === 'GOALI TRANSPORTES'"
+        class="mt-1 max-w-full text-[0.65rem] leading-tight text-gray-700 dark:text-neutral-300 sm:text-xs">
+        "Porque eu sei que meu redentor vive, e por fim se levantará sobre a terra" -Jó 19:25
+      </p>
     </div>
     <!-- FIM LOGOMARCA -->
 
