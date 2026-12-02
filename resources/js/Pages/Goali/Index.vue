@@ -277,6 +277,14 @@ const applyDateFilters = () => {
   filters.responsible = "";
   applyFilters(appliedDateFilters.value);
 };
+let dateFilterTimeout;
+const scheduleDateFilterApply = () => {
+  clearTimeout(dateFilterTimeout);
+  dateFilterTimeout = setTimeout(() => {
+    dateFilterTimeout = undefined;
+    applyDateFilters();
+  }, 700);
+};
 const applyOtherFilters = () => applyFilters();
 
 const clearFilters = () => {
@@ -485,6 +493,7 @@ const time = (value) => {
 onMounted(() => document.addEventListener("click", handleTableAction));
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleTableAction);
+  clearTimeout(dateFilterTimeout);
 });
 </script>
 
@@ -516,10 +525,11 @@ onBeforeUnmount(() => {
             @submit.prevent="applyDateFilters">
             <label class="filter-label">Data inicial
               <TextInput v-model="dateFilters.startDate" type="date" class="mt-1 block w-full"
-                @blur="applyDateFilters" />
+                @input="scheduleDateFilterApply" />
             </label>
             <label class="filter-label">Data final
-              <TextInput v-model="dateFilters.endDate" type="date" class="mt-1 block w-full" @blur="applyDateFilters" />
+              <TextInput v-model="dateFilters.endDate" type="date" class="mt-1 block w-full"
+                @input="scheduleDateFilterApply" />
               <InputError :message="dateFilters.errors.endDate || dateFilters.errors.startDate" />
             </label>
           </form>

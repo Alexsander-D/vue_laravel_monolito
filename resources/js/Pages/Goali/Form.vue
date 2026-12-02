@@ -241,8 +241,8 @@ const submit = () => {
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Usuário responsável
                 <span>*</span></label>
               <Select v-if="props.isDriver" id="responsible" v-model="form.responsible"
-                :options="props.responsibleOptions" class="mt-1 block w-full"
-                placeholder="Selecione o responsável" :allow-empty="false" :select2="true" required />
+                :options="props.responsibleOptions" class="mt-1 block w-full" placeholder="Selecione o responsável"
+                :allow-empty="false" :select2="true" required />
               <TextInput v-else id="responsible" v-model="form.responsible" type="text" class="mt-1 block w-full"
                 maxlength="255" required :readonly="Boolean(props.responsibleUser)" />
               <InputError :message="form.errors.responsible" class="mt-2" />
@@ -298,13 +298,12 @@ const submit = () => {
                 <span>*</span></label>
               <label class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input v-model="useRegisteredCompany" type="checkbox" class="rounded border-gray-300 text-cyan-700"
-                  :disabled="!props.companies.length" @change="toggleCompanyMode" hidden/>
-                Usar empresa cadastrada
+                  :disabled="!props.companies.length" @change="toggleCompanyMode" hidden />
               </label>
               <div v-if="useRegisteredCompany" class="mt-1">
-                <Select id="company_id" v-model="selectedCompany" :options="props.companies"
-                  label="name" track-by="id" class="block w-full" placeholder="Selecione uma empresa"
-                  :allow-empty="false" :select2="true" required />
+                <Select id="company_id" v-model="selectedCompany" :options="props.companies" label="name" track-by="id"
+                  class="block w-full" placeholder="Selecione uma empresa" :allow-empty="false" :select2="true"
+                  required />
               </div>
               <div v-else class="mt-1">
                 <TextInput id="solicitation" v-model="form.solicitation" type="text" class="block w-full"
@@ -321,14 +320,16 @@ const submit = () => {
               <label for="driver_id"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Motorista
                 <span v-if="!createWithoutDriver">*</span></label>
-              <TextInput v-if="props.isDriver" id="driver_id" :model-value="selectedDriver?.name || props.responsibleUser"
-                type="text" class="mt-1 block w-full" disabled />
+              <TextInput v-if="props.isDriver" id="driver_id"
+                :model-value="selectedDriver?.name || props.responsibleUser" type="text" class="mt-1 block w-full"
+                disabled />
               <Select v-else id="driver_id" v-model="selectedDriver" :options="props.drivers" label="name" track-by="id"
-                placeholder="Selecione um motorista" class="mt-1 block w-full" :allow-empty="props.isAdmin || props.isAdministrative"
-                :select2="true" :disabled="!props.canAssignDrivers || createWithoutDriver"
-                :required="!createWithoutDriver" />
+                placeholder="Selecione um motorista" class="mt-1 block w-full"
+                :allow-empty="props.isAdmin || props.isAdministrative" :select2="true"
+                :disabled="!props.canAssignDrivers || createWithoutDriver" :required="!createWithoutDriver" />
               <InputError :message="form.errors.driver_id" class="mt-2" />
-              <label v-if="props.isAdmin || props.isAdministrative" class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <label v-if="props.isAdmin || props.isAdministrative"
+                class="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input v-model="createWithoutDriver" type="checkbox" class="rounded border-gray-300 text-cyan-700"
                   @change="toggleWithoutDriver" />
                 Criar corrida sem motorista
@@ -365,21 +366,14 @@ const submit = () => {
                 maxlength="255" required />
               <InputError :message="form.errors.destination" class="mt-2" />
             </div>
-            <div class="md:col-span-2">
-              <label for="observation"
-                class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Observação</label>
-              <TextArea id="observation" v-model="form.observation" class="mt-1 block w-full"
-                maxlength="5000" autocomplete="off" placeholder="Informe observações sobre a corrida" />
-              <InputError :message="form.errors.observation" class="mt-2" />
-            </div>
             <div>
               <label for="passenger"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Passageiro
                 <span>*</span></label>
               <div v-show="hasCompanyPassengers" class="mt-1">
                 <Select id="passenger_ids" v-model="selectedPassengers" :options="availablePassengers" label="name"
-                  track-by="id" class="block w-full" placeholder="Selecione um ou mais passageiros"
-                  :allow-empty="false" :select2="true" :multiple="true" :required="hasCompanyPassengers" />
+                  track-by="id" class="block w-full" placeholder="Selecione um ou mais passageiros" :allow-empty="false"
+                  :select2="true" :multiple="true" :required="hasCompanyPassengers" />
               </div>
               <div v-show="!hasCompanyPassengers" class="mt-1">
                 <TextArea id="passenger" v-model="form.passenger" class="block w-full"
@@ -389,6 +383,13 @@ const submit = () => {
                 vários passageiros.</p>
               <InputError :message="form.errors.passenger" class="mt-2" />
               <InputError :message="form.errors.passenger_ids" class="mt-2" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="observation"
+                class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Observação</label>
+              <TextArea id="observation" v-model="form.observation" class="mt-1 block w-full" maxlength="5000"
+                autocomplete="off" placeholder="Informe observações sobre a corrida" />
+              <InputError :message="form.errors.observation" class="mt-2" />
             </div>
             <div>
               <label for="amount"
