@@ -878,6 +878,77 @@ class GoaliTripTest extends TestCase
 
     }
 
+    public function test_admin_can_assign_another_admin_to_an_admin_manager(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin gerente',
+            'email' => 'admin-manager@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        $team = $this->attachToGoaliTeam($admin, 'Admin');
+
+        $otherAdmin = User::create([
+            'name' => 'Outro admin',
+            'email' => 'other-admin-assignee@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $otherAdmin->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
+        $otherAdmin->teams()->attach($team->id, ['role' => 'Admin']);
+
+        $administrativo = User::create([
+            'name' => 'Administrativo',
+            'email' => 'administrativo-assignee@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $administrativo->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
+        $administrativo->teams()->attach($team->id, ['role' => 'Administrativo']);
+
+        $driver = User::create([
+            'name' => 'Motorista',
+            'email' => 'driver-assignee@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $driver->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
+        $driver->teams()->attach($team->id, ['role' => 'Motorista']);
+
+        $this->actingAs($admin)
+            ->put(route('team-members.goali-drivers.update', [$team->id, $admin->id]), [
+                'driver_ids' => [$driver->id, $otherAdmin->id],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('goali_driver_assignments', [
+            'team_id' => $team->id,
+            'manager_id' => $admin->id,
+            'driver_id' => $otherAdmin->id,
+        ]);
+        $this->assertDatabaseHas('goali_driver_assignments', [
+            'team_id' => $team->id,
+            'manager_id' => $admin->id,
+            'driver_id' => $driver->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('teams.show', $team))
+            ->put(route('team-members.goali-drivers.update', [$team->id, $administrativo->id]), [
+                'driver_ids' => [$otherAdmin->id],
+            ])
+            ->assertRedirect(route('teams.show', $team))
+            ->assertSessionHasErrors('driver_ids');
+
+        $this->actingAs($admin)
+            ->get(route('teams.show', $team))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('goaliAssignableUsers', fn ($users) => collect($users)
+                    ->contains(fn ($user) => $user['id'] === $otherAdmin->id && $user['role'] === 'Admin'))
+                ->where('goaliDriverManagers', fn ($managers) => collect($managers)
+                    ->contains(fn ($manager) => $manager['id'] === $admin->id
+                        && collect($manager['driverIds'])->sort()->values()->all()
+                            === collect([$driver->id, $otherAdmin->id])->sort()->values()->all())));
+    }
+
     public function test_admin_sees_all_trips_and_administrativo_sees_assigned_trips(): void
     {
         $admin = User::create([
@@ -1722,7 +1793,7 @@ class GoaliTripTest extends TestCase
             ->from('/goali/form')
             ->post(route('goali.store'), [
                 'travel_start_date' => now()->toDateString(),
-                'travel_end_date' => now()->toDateString(),
+                'travel_end_date' => now()->addDays(2)->toDateString(),
                 'travel_time' => '12:00',
                 'status' => 'ENTRADA',
                 'solicitation' => 'IMB',
@@ -1733,13 +1804,14 @@ class GoaliTripTest extends TestCase
                 'responsible' => $driver->name,
                 'amount' => '100.00',
             ])
-        ->assertRedirect('/goali/form')
+        ->assertRedirect(route('goali.index'))
         ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('goali_trips', [
         'passenger' => 'Corrida atribuída automaticamente',
         'driver_id' => $driver->id,
         ]);
+        $this->assertDatabaseCount('goali_trips', 1);
     }
 
     public function test_users_on_the_unassigned_team_see_the_access_notice_instead_of_dashboard(): void

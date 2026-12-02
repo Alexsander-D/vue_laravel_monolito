@@ -33,7 +33,7 @@ const canManageGoaliDirectory = computed(
 );
 const logoImage = computed(() => {
   if (normalizedTeamName.value === "GOALI TRANSPORTES") {
-    return "/images/goali_foreground.png";
+    return "/images/goali_foreground.png?v=2";
   }
 
   if (normalizedTeamName.value === "BARBEARIA CARIOCA 2") {

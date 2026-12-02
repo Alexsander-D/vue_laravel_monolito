@@ -24,7 +24,7 @@ const props = defineProps({
   },
   canManageGoaliDriverAssignments: { type: Boolean, default: false },
   goaliDriverManagers: { type: Array, default: () => [] },
-  goaliDrivers: { type: Array, default: () => [] },
+  goaliAssignableUsers: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -147,15 +147,24 @@ const saveGoaliDriverAssignments = () => {
   );
 };
 
-const allGoaliDriversSelected = computed(() =>
-  props.goaliDrivers.length > 0
-  && props.goaliDrivers.every((driver) => driverAssignmentForm.driver_ids.includes(driver.id))
+const availableGoaliAssignmentUsers = computed(() => {
+  const manager = driverAssignmentManager.value;
+  const allowedRoles = manager?.role === "Admin" ? ["Motorista", "Admin"] : ["Motorista"];
+
+  return props.goaliAssignableUsers.filter((user) =>
+    user.id !== manager?.id && allowedRoles.includes(user.role)
+  );
+});
+
+const allGoaliAssignmentUsersSelected = computed(() =>
+  availableGoaliAssignmentUsers.value.length > 0
+  && availableGoaliAssignmentUsers.value.every((user) => driverAssignmentForm.driver_ids.includes(user.id))
 );
 
-const toggleAllGoaliDrivers = () => {
-  driverAssignmentForm.driver_ids = allGoaliDriversSelected.value
+const toggleAllGoaliAssignmentUsers = () => {
+  driverAssignmentForm.driver_ids = allGoaliAssignmentUsersSelected.value
     ? []
-    : props.goaliDrivers.map((driver) => driver.id);
+    : availableGoaliAssignmentUsers.value.map((user) => user.id);
 };
 
 const displayableRole = (role) => {
@@ -414,9 +423,9 @@ const displayableRole = (role) => {
     <div v-if="canManageGoaliDriverAssignments" class="mt-10">
       <SectionBorder />
       <ActionSection>
-        <template #title>Motoristas vinculados aos gestores</template>
+        <template #title>Usuários vinculados aos gestores</template>
         <template #description>
-          Defina quais motoristas cada Admin ou Administrativo pode consultar no relatorio. Corridas em que a pessoa for responsavel tambem permanecem visiveis.
+          Defina quais motoristas cada gestor pode consultar e quais outros Admins ficam vinculados a cada Admin. Corridas em que o gestor for responsavel tambem permanecem visiveis.
         </template>
         <template #content>
           <div v-if="goaliDriverManagers.length" class="space-y-4">
@@ -428,11 +437,11 @@ const displayableRole = (role) => {
               <div>
                 <p class="font-medium text-gray-900 dark:text-white">{{ manager.name }}</p>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {{ manager.role }} - {{ manager.driverIds.length }} motorista(s) vinculado(s)
+                  {{ manager.role }} - {{ manager.driverIds.length }} vinculo(s)
                 </p>
               </div>
               <SecondaryButton type="button" @click="manageGoaliDriverAssignments(manager)">
-                Gerenciar motoristas
+                Gerenciar vinculos
               </SecondaryButton>
             </div>
           </div>
@@ -444,41 +453,41 @@ const displayableRole = (role) => {
     </div>
 
     <DialogModal :show="Boolean(driverAssignmentManager)" @close="driverAssignmentManager = null">
-      <template #title>Vincular motoristas</template>
+      <template #title>Vincular usuarios</template>
       <template #content>
         <p v-if="driverAssignmentManager" class="mb-4 text-sm text-gray-600 dark:text-gray-300">
-          Selecione os motoristas atribuidos a {{ driverAssignmentManager.name }}.
+          Selecione os usuarios vinculados a {{ driverAssignmentManager.name }}.
         </p>
-        <div v-if="goaliDrivers.length" class="max-h-80 space-y-3 overflow-y-auto">
+        <div v-if="availableGoaliAssignmentUsers.length" class="max-h-80 space-y-3 overflow-y-auto">
           <label
-            v-for="driver in goaliDrivers"
-            :key="driver.id"
+            v-for="user in availableGoaliAssignmentUsers"
+            :key="user.id"
             class="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 p-3 dark:border-gray-700"
           >
             <input
               v-model="driverAssignmentForm.driver_ids"
               type="checkbox"
-              :value="driver.id"
+              :value="user.id"
               class="rounded border-gray-300 text-cyan-700 shadow-sm focus:ring-cyan-700 dark:border-gray-600 dark:bg-gray-800"
             />
-            <span class="text-sm text-gray-800 dark:text-gray-200">{{ driver.name }}</span>
+            <span class="text-sm text-gray-800 dark:text-gray-200">{{ user.name }} ({{ user.role }})</span>
           </label>
         </div>
         <p v-else class="text-sm text-gray-500 dark:text-gray-400">
-          Nao ha motoristas na equipe Goali.
+          Nao ha usuarios elegiveis para este gestor.
         </p>
         <InputError :message="driverAssignmentForm.errors.driver_ids" class="mt-3" />
       </template>
       <template #footer>
         <SecondaryButton type="button" @click="driverAssignmentManager = null">Cancelar</SecondaryButton>
         <SecondaryButton
-          v-if="goaliDrivers.length"
+          v-if="availableGoaliAssignmentUsers.length"
           class="ms-3"
           :class="{ 'opacity-25': driverAssignmentForm.processing }"
           :disabled="driverAssignmentForm.processing"
-          @click="toggleAllGoaliDrivers"
+          @click="toggleAllGoaliAssignmentUsers"
         >
-          {{ allGoaliDriversSelected ? "Desmarcar todos" : "Atribuir todos" }}
+          {{ allGoaliAssignmentUsersSelected ? "Desmarcar todos" : "Atribuir todos" }}
         </SecondaryButton>
         <PrimaryButton
           class="ms-3"

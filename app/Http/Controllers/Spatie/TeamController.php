@@ -36,10 +36,14 @@ class TeamController extends Controller
         $canManageGoaliDriverAssignments = $isGoaliTeam
             && (int) $request->user()->current_team_id === (int) $team->id
             && $viewer?->pivot?->role === 'Admin';
-        $goaliDrivers = $canManageGoaliDriverAssignments
+        $goaliAssignableUsers = $canManageGoaliDriverAssignments
             ? $team->users
-                ->filter(fn ($member) => $member->pivot->role === 'Motorista')
-                ->map(fn ($driver) => ['id' => (int) $driver->id, 'name' => $driver->name])
+                ->filter(fn ($member) => in_array($member->pivot->role, ['Motorista', 'Admin'], true))
+                ->map(fn ($member) => [
+                    'id' => (int) $member->id,
+                    'name' => $member->name,
+                    'role' => $member->pivot->role,
+                ])
                 ->values()
                 ->all()
             : [];
@@ -74,7 +78,7 @@ class TeamController extends Controller
             'team' => $team,
             'canManageGoaliDriverAssignments' => $canManageGoaliDriverAssignments,
             'goaliDriverManagers' => $goaliDriverManagers,
-            'goaliDrivers' => $goaliDrivers,
+            'goaliAssignableUsers' => $goaliAssignableUsers,
             'unassignedUsers' => $unassignedUsers,
             'availableRoles' => array_values(Jetstream::$roles),
             'availablePermissions' => Jetstream::$permissions,

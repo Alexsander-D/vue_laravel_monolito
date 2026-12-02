@@ -67,6 +67,10 @@ class GoaliTripController extends Controller
         $rangeEndDate = null;
 
         if ($request->exists('travel_start_date') || $request->exists('travel_end_date')) {
+            if (! $this->isAdmin($user) && ! $this->isAdministrative($user)) {
+                $request->merge(['travel_end_date' => $request->input('travel_start_date')]);
+            }
+
             $dateRange = $request->validate([
                 'travel_start_date' => [
                     'required',

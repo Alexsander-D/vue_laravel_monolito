@@ -13,7 +13,7 @@ const props = defineProps({
   unassignedUsers: Array,
   canManageGoaliDriverAssignments: Boolean,
   goaliDriverManagers: Array,
-  goaliDrivers: Array,
+  goaliAssignableUsers: Array,
 });
 </script>
 
@@ -32,7 +32,7 @@ const props = defineProps({
           :unassigned-users="unassignedUsers"
           :can-manage-goali-driver-assignments="canManageGoaliDriverAssignments"
           :goali-driver-managers="goaliDriverManagers"
-          :goali-drivers="goaliDrivers"
+          :goali-assignable-users="goaliAssignableUsers"
         />
 
         <SectionBorder />

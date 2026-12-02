@@ -249,7 +249,7 @@ const submit = () => {
             </div>
 
             <div class="grid grid-cols-2 gap-3 md:col-span-2 md:gap-4">
-              <div>
+              <div :class="{ 'col-span-2': !props.isAdmin && !props.isAdministrative }">
                 <label for="travel_start_date"
                   class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Data inicial
                   <span>*</span></label>
@@ -257,7 +257,7 @@ const submit = () => {
                   :min="earliestTravelDate()" required />
                 <InputError :message="form.errors.travel_start_date" class="mt-2" />
               </div>
-              <div>
+              <div v-if="props.isAdmin || props.isAdministrative">
                 <label for="travel_end_date"
                   class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Data final
                   <span>*</span></label>
@@ -404,7 +404,7 @@ const submit = () => {
               class="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-end sm:gap-3 md:col-span-2">
               <PrimaryButton class="min-h-11 w-full justify-center sm:w-auto" :class="{ 'opacity-25': form.processing }"
                 :disabled="form.processing || submitLocked">
-                {{ form.processing || submitLocked ? "Enviando..." : "Enviar registro" }}
+                {{ form.processing || submitLocked ? "Enviando..." : "Criar Corrida" }}
               </PrimaryButton>
               <p v-if="successMessage" class="text-sm text-green-700 dark:text-green-400" role="status">
                 {{ successMessage }}
