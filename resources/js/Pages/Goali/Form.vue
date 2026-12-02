@@ -12,6 +12,7 @@ import { computed, ref, watch } from "vue";
 const props = defineProps({
   solicitations: { type: Array, default: () => [] },
   responsibleUser: { type: String, default: "" },
+  responsibleOptions: { type: Array, default: () => [] },
   initialTripStatus: { type: String, default: "Criada" },
   currentUserId: { type: Number, default: null },
   drivers: { type: Array, default: () => [] },
@@ -58,7 +59,7 @@ const form = useForm({
   destination: "",
   passenger: "",
   observation: "",
-  responsible: props.responsibleUser,
+  responsible: props.isDriver ? "" : props.responsibleUser,
   amount: "",
 });
 const page = usePage();
@@ -239,7 +240,10 @@ const submit = () => {
               <label for="responsible"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Usuário responsável
                 <span>*</span></label>
-              <TextInput id="responsible" v-model="form.responsible" type="text" class="mt-1 block w-full"
+              <Select v-if="props.isDriver" id="responsible" v-model="form.responsible"
+                :options="props.responsibleOptions" class="mt-1 block w-full"
+                placeholder="Selecione o responsável" :allow-empty="false" :select2="true" required />
+              <TextInput v-else id="responsible" v-model="form.responsible" type="text" class="mt-1 block w-full"
                 maxlength="255" required :readonly="Boolean(props.responsibleUser)" />
               <InputError :message="form.errors.responsible" class="mt-2" />
             </div>

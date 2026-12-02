@@ -124,9 +124,8 @@ const canDriverEditTrip = (record) => (
   && (record.driver_id === null || Number(record.driver_id) === Number(props.currentDriverId))
 );
 const canEditTrip = (record) => (
-  record.trip_status !== "Pago"
-  && (props.isAdmin
-    || (props.isAdministrative && ["Criada", "Em Andamento"].includes(record.trip_status)))
+  props.isAdmin
+  || (props.isAdministrative && ["Criada", "Em Andamento"].includes(record.trip_status))
 );
 const canAdvanceTripStatus = (record) => (
   !props.isAdmin && !props.isAdministrative && props.isDriver && canDriverEditTrip(record)
@@ -578,7 +577,7 @@ onBeforeUnmount(() => {
                 money(props.summary.amount) }}</p>
             </div>
             <div class="rounded-md border-l-4 border-green-600 bg-gray-50 px-3 py-2 dark:bg-gray-800 sm:px-4">
-              <p class="text-xs text-gray-500 sm:text-sm">Valor pago</p>
+              <p class="text-xs text-gray-500 sm:text-sm">Valor a receber</p>
               <p class="mt-1 text-xl font-semibold text-gray-900 dark:text-white sm:text-2xl">{{
                 money(props.summary.receivable) }}</p>
             </div>
@@ -751,7 +750,7 @@ onBeforeUnmount(() => {
               type="button" aria-label="Fechar" class="text-2xl leading-none text-gray-500"
               @click="editingId = null">&times;</button>
           </div>
-          <div v-if="props.isAdmin || props.isAdministrative" class="grid grid-cols-1 gap-4">
+          <div v-if="editingRecord && editingRecord.trip_status !== 'Pago' && (props.isAdmin || props.isAdministrative)" class="grid grid-cols-1 gap-4">
             <label class="filter-label">Próximo status
               <select v-model="editForm.trip_status"
                 class="mt-1 min-h-11 w-full rounded-md border-gray-300 shadow-sm focus:border-teal-700 focus:ring-teal-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white">

@@ -39,6 +39,9 @@ class GoaliTripController extends Controller
         return Inertia::render('Goali/Form', [
             'solicitations' => $user ? $this->solicitationOptionsForUser($user) : [],
             'responsibleUser' => $user?->name ?? '',
+            'responsibleOptions' => $user && $this->isDriver($user)
+                ? $this->responsibleOptionsForDriver($user)
+                : [],
             'initialTripStatus' => $user && ($this->isAdmin($user) || $this->isDriver($user) || $this->canCreateForDrivers($user))
                 ? 'Em Andamento'
                 : 'Criada',
@@ -85,7 +88,9 @@ class GoaliTripController extends Controller
         $validated = $this->validatedTrip($request, $user, true);
         $validated = $this->applyDirectoryValues($validated, $user);
         $validated['user_id'] = $user->getAuthIdentifier();
-        $validated['responsible'] = $user->name;
+        if (! $this->isDriver($user)) {
+            $validated['responsible'] = $user->name;
+        }
         $createdForAnotherDriver = ($this->isAdmin($user) || $this->canCreateForDrivers($user))
             && ! empty($validated['driver_id'])
             && (int) $validated['driver_id'] !== (int) $user->getAuthIdentifier();
@@ -145,14 +150,18 @@ class GoaliTripController extends Controller
             }
         });
 
+        $financialRecords = $records->filter(fn(GoaliTrip $record) =>
+            $record->driver_id !== null
+                && in_array($record->trip_status, ['Aguardando Aprovação', 'Pago'], true)
+        );
         $summary = [
             'count' => $records->count(),
-            'amount' => (float) $records->sum(fn(GoaliTrip $record) => $record->driver_id !== null ? (float) $record->amount : 0),
-            'receivable' => (float) $records->sum(fn(GoaliTrip $record) => $record->trip_status === 'Pago' && $record->driver_id !== null ? (float) $record->amount : 0),
+            'amount' => (float) $financialRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
+            'receivable' => (float) $financialRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
         ];
 
         if ($isAdmin) {
-            $summary['companyProfit'] = (float) $records->sum(fn(GoaliTrip $record) => (float) ($record->company_profit ?? 0));
+            $summary['companyProfit'] = (float) $financialRecords->sum(fn(GoaliTrip $record) => (float) ($record->company_profit ?? 0));
         }
 
         return Inertia::render('Goali/Index', [
@@ -319,7 +328,7 @@ class GoaliTripController extends Controller
         }
 
         $trip = $this->queryForUser($user)->findOrFail($trip->getKey());
-        abort_if($trip->trip_status === 'Pago', 403, 'Corridas pagas não podem ser editadas.');
+        abort_if($trip->trip_status === 'Pago' && ! $isAdmin, 403, 'Somente administradores podem editar corridas pagas.');
 
         $validated = $this->validatedTrip($request, $user, false, true);
         $validated = $this->applyDirectoryValues($validated, $user);
@@ -330,6 +339,10 @@ class GoaliTripController extends Controller
             default => null,
         };
         $requestedStatus = $validated['trip_status'] ?? null;
+
+        if ($trip->trip_status === 'Pago') {
+            abort_unless(empty($requestedStatus), 403);
+        }
 
         if ($requestedStatus !== null) {
             abort_unless($requestedStatus === $nextStatus, 403);
@@ -569,6 +582,10 @@ class GoaliTripController extends Controller
                 return false;
             }
 
+            if (! $tripStatuses && $record->trip_status === 'Cancelada') {
+                return false;
+            }
+
             if ($tripStatuses && ! in_array($record->trip_status, $tripStatuses, true)) {
                 return false;
             }
@@ -732,6 +749,10 @@ class GoaliTripController extends Controller
             'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
         ];
 
+        if ($this->isDriver($user)) {
+            $rules['responsible'][] = Rule::in($this->responsibleOptionsForDriver($user));
+        }
+
         if ($includeCompanyProfit && $this->isAdmin($user)) {
             $rules['company_profit'] = ['nullable', 'numeric', 'decimal:0,2', 'min:0'];
         }
@@ -882,6 +903,29 @@ class GoaliTripController extends Controller
             ->pluck('goali_driver_assignments.driver_id')
             ->map(fn($id) => (int) $id)
             ->all();
+    }
+
+    private function responsibleOptionsForDriver(User $user): array
+    {
+        if (! $user->current_team_id) {
+            return [$user->name];
+        }
+
+        $responsibles = DB::table('goali_driver_assignments')
+            ->join('users', 'users.id', '=', 'goali_driver_assignments.manager_id')
+            ->join('team_user', function ($join) {
+                $join->on('team_user.team_id', '=', 'goali_driver_assignments.team_id')
+                    ->on('team_user.user_id', '=', 'goali_driver_assignments.manager_id');
+            })
+            ->where('goali_driver_assignments.team_id', $user->current_team_id)
+            ->where('goali_driver_assignments.driver_id', $user->id)
+            ->whereIn('team_user.role', ['Admin', 'Administrativo'])
+            ->distinct()
+            ->orderBy('users.name')
+            ->pluck('users.name')
+            ->all();
+
+        return $responsibles ?: [$user->name];
     }
 
     private function companiesForCurrentTeam(User $user): array

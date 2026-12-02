@@ -1038,7 +1038,7 @@ class GoaliTripTest extends TestCase
                 ->where('records', fn ($records) => ! collect($records[0])->has('company_profit')));
     }
 
-    public function test_trip_value_totals_exclude_unassigned_trips(): void
+    public function test_trip_value_totals_include_only_waiting_or_paid_assigned_trips(): void
     {
         $admin = User::create([
             'name' => 'Admin Resumo',
@@ -1048,46 +1048,77 @@ class GoaliTripTest extends TestCase
         $admin->forceFill(['email_verified_at' => now()])->save();
         $this->attachToGoaliTeam($admin, 'Admin');
 
-        $assignedTrip = GoaliTrip::create([
+        $createTrip = fn (string $status, ?int $driverId, string $amount, string $profit, string $passenger) => GoaliTrip::create([
+            'user_id' => $admin->id,
+            'driver_id' => $driverId,
+            'travel_date' => now()->toDateString(),
+            'travel_time' => '12:00',
+            'status' => 'ENTRADA',
+            'trip_status' => $status,
+            'solicitation' => 'IMB',
+            'origin' => 'Origem',
+            'destination' => 'Destino',
+            'passenger' => $passenger,
+            'responsible' => $admin->name,
+            'amount' => $amount,
+            'company_profit' => $profit,
+        ]);
+
+        $createTrip('Pago', $admin->id, '75.00', '25.00', 'Corrida paga');
+        $createTrip('Aguardando Aprovação', $admin->id, '20.00', '5.00', 'Corrida aguardando');
+        $createTrip('Em Andamento', $admin->id, '30.00', '20.00', 'Corrida em andamento');
+        $createTrip('Pago', null, '50.00', '10.00', 'Corrida sem motorista');
+
+        $this->actingAs($admin)
+            ->get(route('goali.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.count', 4)
+                ->where('summary.amount', 95)
+                ->where('summary.receivable', 95)
+                ->where('summary.companyProfit', 30));
+    }
+
+    public function test_cancelled_trips_are_hidden_until_their_status_is_selected(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Filtro Canceladas',
+            'email' => 'admin-cancelled-filter@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        $this->attachToGoaliTeam($admin, 'Admin');
+
+        $createTrip = fn (string $status, string $passenger) => GoaliTrip::create([
             'user_id' => $admin->id,
             'driver_id' => $admin->id,
             'travel_date' => now()->toDateString(),
             'travel_time' => '12:00',
             'status' => 'ENTRADA',
-            'trip_status' => 'Pago',
+            'trip_status' => $status,
             'solicitation' => 'IMB',
-            'origin' => 'Origem atribuída',
+            'origin' => 'Origem',
             'destination' => 'Destino',
-            'passenger' => 'Corrida atribuída',
+            'passenger' => $passenger,
             'responsible' => $admin->name,
-            'amount' => '75.00',
-            'company_profit' => '25.00',
+            'amount' => '10.00',
         ]);
-
-        GoaliTrip::create([
-            'user_id' => $admin->id,
-            'driver_id' => null,
-            'travel_date' => now()->toDateString(),
-            'travel_time' => '13:00',
-            'status' => 'ENTRADA',
-            'trip_status' => 'Criada',
-            'solicitation' => 'IMB',
-            'origin' => 'Origem sem motorista',
-            'destination' => 'Destino',
-            'passenger' => 'Corrida sem motorista',
-            'responsible' => $admin->name,
-            'amount' => '50.00',
-            'company_profit' => '10.00',
-        ]);
+        $cancelledTrip = $createTrip('Cancelada', 'Corrida cancelada');
+        $createTrip('Pago', 'Corrida paga');
+        $createTrip('Aguardando Aprovação', 'Corrida aguardando');
 
         $this->actingAs($admin)
             ->get(route('goali.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('summary.count', 2)
-                ->where('summary.amount', 75)
-                ->where('summary.receivable', 75)
-                ->where('summary.companyProfit', 35));
+                ->where('records', fn ($records) => ! collect($records)->contains('id', $cancelledTrip->id)));
+
+        $this->get(route('goali.index', ['tripStatus' => 'Cancelada']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.count', 1)
+                ->where('records.0.id', $cancelledTrip->id));
     }
 
     public function test_it_defaults_to_today_and_prioritizes_trips_by_status(): void
@@ -1148,6 +1179,60 @@ class GoaliTripTest extends TestCase
                     $inProgressTrip->id,
                     $awaitingTrip->id,
                 ]));
+    }
+
+    public function test_driver_can_choose_only_responsibles_assigned_to_them(): void
+    {
+        $driver = User::create([
+            'name' => 'Motorista com responsável atribuído',
+            'email' => 'driver-assigned-responsible@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $driver->forceFill(['email_verified_at' => now()])->save();
+        $team = $this->attachToGoaliTeam($driver, 'Motorista');
+
+        $manager = User::create([
+            'name' => 'Responsável atribuído',
+            'email' => 'assigned-manager@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $manager->teams()->attach($team->id, ['role' => 'Admin']);
+        $manager->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
+
+        $this->actingAs($manager)
+            ->put(route('team-members.goali-drivers.update', [$team->id, $manager->id]), [
+                'driver_ids' => [$driver->id],
+            ])
+            ->assertRedirect();
+
+        $this->flushSession();
+        $this->actingAs($driver)
+            ->get(route('goali.form'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('responsibleOptions', [$manager->name]));
+
+        $payload = [
+            'travel_datetime' => now()->format('Y-m-d\TH:i'),
+            'status' => 'ENTRADA',
+            'solicitation' => 'IMB',
+            'origin' => 'Origem',
+            'destination' => 'Destino',
+            'passenger' => 'Passageiro',
+            'amount' => '50.00',
+        ];
+
+        $this->from('/goali/form')
+            ->post(route('goali.store'), [...$payload, 'responsible' => $driver->name])
+            ->assertRedirect('/goali/form')
+            ->assertSessionHasErrors('responsible');
+
+        $this->post(route('goali.store'), [...$payload, 'responsible' => $manager->name])
+            ->assertRedirect(route('goali.index'));
+        $this->assertDatabaseHas('goali_trips', [
+            'driver_id' => $driver->id,
+            'responsible' => $manager->name,
+        ]);
     }
 
     public function test_driver_trip_starts_in_progress_and_sends_running_trips_for_approval(): void
@@ -1261,7 +1346,7 @@ class GoaliTripTest extends TestCase
 
         $this
             ->get(route('goali.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 0));
+            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 165));
 
         $this
             ->put(route('goali.update', $runningTrip), $this->tripUpdatePayload($runningTrip, 'Pago'))
@@ -1270,7 +1355,7 @@ class GoaliTripTest extends TestCase
 
         $this
             ->get(route('goali.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 75));
+            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 165));
     }
 
     public function test_driver_can_create_a_trip_while_one_is_in_progress(): void
@@ -1326,6 +1411,48 @@ class GoaliTripTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_edit_paid_trip_fields_without_changing_its_status(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Edita Pago',
+            'email' => 'admin-edit-paid@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        $this->attachToGoaliTeam($admin, 'Admin');
+
+        $trip = GoaliTrip::create([
+            'user_id' => $admin->id,
+            'driver_id' => $admin->id,
+            'travel_date' => now()->toDateString(),
+            'travel_time' => '12:00',
+            'status' => 'ENTRADA',
+            'trip_status' => 'Pago',
+            'solicitation' => 'IMB',
+            'origin' => 'Origem original',
+            'destination' => 'Destino',
+            'passenger' => 'Passageiro',
+            'responsible' => $admin->name,
+            'amount' => '75.00',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('goali.update', $trip), [
+                ...$this->tripUpdatePayload($trip),
+                'origin' => 'Origem atualizada',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Pago', $trip->fresh()->trip_status);
+        $this->assertSame('Origem atualizada', $trip->fresh()->origin);
+
+        $this->put(route('goali.update', $trip), [
+            ...$this->tripUpdatePayload($trip, 'Em Andamento'),
+        ])->assertForbidden();
+        $this->assertSame('Pago', $trip->fresh()->trip_status);
+    }
+
     public function test_admin_can_mark_an_in_progress_trip_as_paid(): void
     {
         $admin = User::create([
@@ -1375,8 +1502,12 @@ class GoaliTripTest extends TestCase
         $this->assertSame('Pago', $trip->fresh()->trip_status);
         $this->assertEquals($inProgressStartedAt, $trip->fresh()->in_progress_started_at);
 
-        $this->put(route('goali.update', $trip), $this->tripUpdatePayload($trip))
-            ->assertForbidden();
+        $this->put(route('goali.update', $trip), [
+            ...$this->tripUpdatePayload($trip),
+            'origin' => 'Origem paga atualizada',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('Pago', $trip->fresh()->trip_status);
+        $this->assertSame('Origem paga atualizada', $trip->fresh()->origin);
     }
 
     public function test_admin_can_cancel_an_approval_trip_back_to_the_unassigned_queue(): void
