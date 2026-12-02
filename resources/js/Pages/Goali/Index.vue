@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
                 placeholder="Todos" multiple @select2-close="applyOtherFilters" /></label>
             <label class="filter-label">Status da corrida<Select v-model="filters.tripStatus"
                 :options="props.tripStatuses" placeholder="Todos" multiple @select2-close="applyOtherFilters" /></label>
-            <label class="filter-label">Solicitação<Select v-model="filters.solicitation" :options="props.solicitations"
+            <label class="filter-label">Empresa<Select v-model="filters.solicitation" :options="props.solicitations"
                 placeholder="Todas" multiple @select2-close="applyOtherFilters" /></label>
             <div v-if="props.passengers.length" class="filter-label"><span>Passageiro</span><Select
                 v-model="filters.passenger" :options="props.passengers" aria-label="Passageiro" placeholder="Todos"
@@ -546,7 +546,7 @@ onBeforeUnmount(() => {
             <div v-if="props.canViewAllTrips" class="filter-label"><span>Motorista</span><Select
                 v-model="selectedFilterDriver" :options="props.filterDrivers" aria-label="Motorista" label="name"
                 track-by="id" placeholder="Todos" @update:model-value="applyOtherFilters" /></div>
-            <div v-if="props.canViewAllTrips" class="filter-label"><span>Responsável</span><Select
+            <div class="filter-label"><span>Responsável</span><Select
                 v-model="filters.responsible" :options="props.responsibles" aria-label="Responsável" placeholder="Todos"
                 @select2-close="applyOtherFilters" /></div>
             <div v-if="props.isAdmin && props.tripRoles.length" class="filter-label"><span>Função do

@@ -309,10 +309,6 @@ const submit = () => {
                 <TextInput id="solicitation" v-model="form.solicitation" type="text" class="block w-full"
                   maxlength="150" placeholder="Informe o nome da empresa" required />
               </div>
-              <p v-if="!props.companies.length" class="mt-1 text-xs text-gray-500 dark:text-gray-400">Nenhuma empresa
-                cadastrada. Informe o nome manualmente.</p>
-              <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">Escolha uma empresa cadastrada para usar
-                os passageiros vinculados ou desmarque para informar os dados manualmente.</p>
               <InputError :message="form.errors.solicitation" class="mt-2" />
               <InputError :message="form.errors.company_id" class="mt-2" />
             </div>
