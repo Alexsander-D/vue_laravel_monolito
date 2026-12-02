@@ -562,7 +562,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <div class="rounded-md border-l-4 border-amber-500 bg-gray-50 px-3 py-2 dark:bg-gray-800 sm:px-4">
-              <p class="text-xs text-gray-500 sm:text-sm">Lançado</p>
+              <p class="text-xs text-gray-500 sm:text-sm">Em Análise</p>
               <p class="mt-1 text-xl font-semibold text-gray-900 dark:text-white sm:text-2xl">{{
                 money(props.summary.amount) }}</p>
             </div>
