@@ -405,11 +405,6 @@ const submit = () => {
                 :disabled="form.processing || submitLocked">
                 {{ form.processing || submitLocked ? "Enviando..." : "Enviar registro" }}
               </PrimaryButton>
-              <button type="reset"
-                class="min-h-11 w-full rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800 sm:w-auto"
-                @click="form.reset(); useRegisteredCompany = props.companies.length > 0; toggleCompanyMode()">
-                Limpar formulário
-              </button>
               <p v-if="successMessage" class="text-sm text-green-700 dark:text-green-400" role="status">
                 {{ successMessage }}
               </p>

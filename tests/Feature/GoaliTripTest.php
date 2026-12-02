@@ -800,7 +800,7 @@ class GoaliTripTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Goali/Index')
                 ->where('summary.count', 2)
-                ->where('summary.amount', 20)
+                ->where('summary.amount', 0)
                 ->where('summary.receivable', 20)
                 ->where('records.0.id', $earlyTrip->id)
                 ->where('records.1.id', $lateTrip->id)
@@ -815,7 +815,7 @@ class GoaliTripTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Goali/Index')
                 ->where('summary.count', 2)
-                ->where('summary.amount', 20)
+                ->where('summary.amount', 0)
                 ->where('summary.receivable', 20)
                 ->where('records.0.id', $lateTrip->id)
                 ->where('records.1.id', $earlyTrip->id)
@@ -1038,7 +1038,7 @@ class GoaliTripTest extends TestCase
                 ->where('records', fn ($records) => ! collect($records[0])->has('company_profit')));
     }
 
-    public function test_trip_value_totals_include_only_waiting_or_paid_assigned_trips(): void
+    public function test_trip_value_totals_include_the_requested_statuses_for_assigned_trips(): void
     {
         $admin = User::create([
             'name' => 'Admin Resumo',
@@ -1074,8 +1074,8 @@ class GoaliTripTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('summary.count', 4)
-                ->where('summary.amount', 95)
-                ->where('summary.receivable', 95)
+                ->where('summary.amount', 50)
+                ->where('summary.receivable', 75)
                 ->where('summary.companyProfit', 30));
     }
 
@@ -1346,7 +1346,7 @@ class GoaliTripTest extends TestCase
 
         $this
             ->get(route('goali.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 165));
+            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 0));
 
         $this
             ->put(route('goali.update', $runningTrip), $this->tripUpdatePayload($runningTrip, 'Pago'))
@@ -1355,7 +1355,7 @@ class GoaliTripTest extends TestCase
 
         $this
             ->get(route('goali.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 165));
+            ->assertInertia(fn (Assert $page) => $page->where('summary.receivable', 75));
     }
 
     public function test_driver_can_create_a_trip_while_one_is_in_progress(): void

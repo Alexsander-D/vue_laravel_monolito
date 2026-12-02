@@ -280,19 +280,9 @@ const applyDateFilters = () => {
 const applyOtherFilters = () => applyFilters();
 
 const clearFilters = () => {
-  const dateValues = {
-    startDate: "",
-    endDate: "",
-  };
-
   const filterValues = normalizedFilters({});
-
-  dateFilters.defaults(dateValues).reset();
-  appliedDateFilters.value = dateValues;
-
   filters.defaults(filterValues).reset();
-
-  applyFilters(dateValues);
+  applyFilters();
 };
 
 const startEdit = (record) => {

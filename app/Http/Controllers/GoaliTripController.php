@@ -154,10 +154,18 @@ class GoaliTripController extends Controller
             $record->driver_id !== null
                 && in_array($record->trip_status, ['Aguardando Aprovação', 'Pago'], true)
         );
+        $totalRecords = $records->filter(fn(GoaliTrip $record) =>
+            $record->driver_id !== null
+                && in_array($record->trip_status, ['Aguardando Aprovação', 'Em Andamento'], true)
+        );
+        $paidRecords = $records->filter(fn(GoaliTrip $record) =>
+            $record->driver_id !== null
+                && $record->trip_status === 'Pago'
+        );
         $summary = [
             'count' => $records->count(),
-            'amount' => (float) $financialRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
-            'receivable' => (float) $financialRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
+            'amount' => (float) $totalRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
+            'receivable' => (float) $paidRecords->sum(fn(GoaliTrip $record) => (float) $record->amount),
         ];
 
         if ($isAdmin) {
