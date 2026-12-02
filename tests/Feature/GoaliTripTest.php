@@ -1635,6 +1635,40 @@ class GoaliTripTest extends TestCase
         $admin->forceFill(['email_verified_at' => now()])->save();
         $team = $this->attachToGoaliTeam($admin, 'Admin');
 
+        $otherDriver = User::create([
+            'name' => 'Motorista não atribuído',
+            'email' => 'unassigned-driver@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $otherDriver->forceFill(['email_verified_at' => now()])->save();
+        $team->users()->attach($otherDriver->id, ['role' => 'Motorista']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->get(route('goali.form'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('drivers', fn ($drivers) => collect($drivers)->pluck('id')->sort()->values()->all()
+                    === collect([$admin->id, $otherDriver->id])->sort()->values()->all()));
+
+        $this->post(route('goali.store'), [
+            'travel_start_date' => now()->toDateString(),
+            'travel_end_date' => now()->toDateString(),
+            'travel_time' => '12:00',
+            'status' => 'ENTRADA',
+            'solicitation' => 'IMB',
+            'driver_id' => $otherDriver->id,
+            'origin' => 'Origem do motorista não atribuído',
+            'destination' => 'Destino',
+            'passenger' => 'Passageiro',
+            'responsible' => $admin->name,
+            'amount' => '50.00',
+        ])->assertRedirect(route('goali.index'));
+        $this->assertDatabaseHas('goali_trips', [
+            'driver_id' => $otherDriver->id,
+            'origin' => 'Origem do motorista não atribuído',
+            'trip_status' => 'Criada',
+        ]);
+
         $this->actingAs($admin)
             ->post(route('goali.store'), [
                 'travel_start_date' => now()->toDateString(),

@@ -86,6 +86,7 @@ class GoaliTripController extends Controller
         }
 
         $validated = $this->validatedTrip($request, $user, true);
+        $this->validateTripDriverAssignment($request, $user, $validated);
         $validated = $this->applyDirectoryValues($validated, $user);
         $validated['user_id'] = $user->getAuthIdentifier();
         if (! $this->isDriver($user)) {
@@ -869,7 +870,7 @@ class GoaliTripController extends Controller
     {
         $drivers = $this->driversForCurrentTeam($user);
 
-        if (! $this->isGoaliScopedManager($user)) {
+        if ($this->isAdmin($user) || ! $this->isGoaliScopedManager($user)) {
             return $drivers;
         }
 
@@ -882,6 +883,22 @@ class GoaliTripController extends Controller
             $drivers,
             fn($driver) => isset($allowedDriverIds[(int) $driver['id']]),
         ));
+    }
+
+    private function validateTripDriverAssignment(Request $request, User $user, array $validated): void
+    {
+        if (! $this->isGoaliScopedManager($user) || empty($validated['driver_id'])) {
+            return;
+        }
+
+        $allowedDriverIds = array_map(
+            fn ($driver) => (string) $driver['id'],
+            $this->tripDriverOptionsForCurrentUser($user),
+        );
+
+        $request->validate([
+            'driver_id' => ['nullable', Rule::in($allowedDriverIds)],
+        ]);
     }
 
     private function isGoaliScopedManager(User $user): bool
