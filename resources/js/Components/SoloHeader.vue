@@ -1,12 +1,16 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
+import { Capacitor } from "@capacitor/core";
 import Dropdown from "@/Components/Dropdown.vue";
 
 const page = usePage();
 const isDarkMode = ref(false);
 const isMenuOpen = ref(true);
 const isButtonHidden = ref(true);
+const isNativeApp = ref(
+  typeof window !== "undefined" && Capacitor.isNativePlatform()
+);
 const currentTeam = computed(() => {
   const user = page.props.auth?.user;
 
@@ -89,6 +93,7 @@ const updateMenuState = (event) => {
 };
 
 onMounted(() => {
+  isNativeApp.value = Capacitor.isNativePlatform();
   mediaQuery = window.matchMedia("(min-width: 1024px)");
   updateMenuState(mediaQuery);
   mediaQuery.addEventListener("change", updateMenuState);
@@ -153,7 +158,7 @@ onUnmounted(() => {
       <div class="flex w-full flex-col items-stretch lg:ml-auto lg:w-auto lg:flex-row lg:items-center">
         <template
           v-if="$page.props.auth.user.all_teams.some(team => Number(team.id) === Number($page.props.auth.user.current_team_id) && team.name.trim().toLocaleUpperCase() === 'GOALI TRANSPORTES')">
-          <div :class="{
+          <div v-if="!isNativeApp" :class="{
             hidden: !isMenuOpen,
             block: isMenuOpen,
           }" class="ms-3 relative py-1">
