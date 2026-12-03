@@ -168,7 +168,7 @@ onUnmounted(() => {
             block: isMenuOpen,
           }" class="ms-3 relative py-1">
 
-            <Dropdown align="right" width="60">
+            <Dropdown align="right" width="60" fullscreen-on-mobile>
               <template #trigger>
                 <span class="inline-flex rounded-md whitespace-nowrap">
                   <button type="button"
@@ -184,7 +184,7 @@ onUnmounted(() => {
               </template>
 
               <template #content>
-                <div class="w-60">
+                <div class="w-full lg:w-60">
                   <Link
                     v-if="$page.props.userPermissions?.includes('goali-visualizar-corridas')"
                     class="themeColor justify-center flex items-center gap-x-3.5 py-2 px-3 rounded text-sm font-medium focus:outline-none"
@@ -697,7 +697,7 @@ onUnmounted(() => {
           hidden: !isMenuOpen,
           block: isMenuOpen,
         }" class="relative mx-auto">
-          <Dropdown align="right">
+          <Dropdown align="right" fullscreen-on-mobile>
             <template #trigger>
               <button v-if="$page.props.jetstream.managesProfilePhotos"
                 class="flex text-sm rounded-full focus:outline-none focus:border-gray-300 transition">
