@@ -22,7 +22,7 @@ const props = defineProps({
     <!-- Card Section -->
     <div class="w-full mx-auto pt-1">
       <div class="bg-white rounded-xl shadow shadow-lg p-4 dark:bg-gray-900">
-        <UpdateTeamNameForm :team="team" :permissions="permissions" />
+        <UpdateTeamNameForm :team="team" :permissions="permissions" 0/>
 
         <TeamMemberManager
           class="mt-10 sm:mt-0"

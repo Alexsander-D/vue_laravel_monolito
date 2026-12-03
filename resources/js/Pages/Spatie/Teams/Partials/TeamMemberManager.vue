@@ -147,14 +147,7 @@ const saveGoaliDriverAssignments = () => {
   );
 };
 
-const availableGoaliAssignmentUsers = computed(() => {
-  const manager = driverAssignmentManager.value;
-  const allowedRoles = manager?.role === "Admin" ? ["Motorista", "Admin"] : ["Motorista"];
-
-  return props.goaliAssignableUsers.filter((user) =>
-    user.id !== manager?.id && allowedRoles.includes(user.role)
-  );
-});
+const availableGoaliAssignmentUsers = computed(() => props.goaliAssignableUsers);
 
 const allGoaliAssignmentUsersSelected = computed(() =>
   availableGoaliAssignmentUsers.value.length > 0
@@ -425,7 +418,7 @@ const displayableRole = (role) => {
       <ActionSection>
         <template #title>Usuários vinculados aos gestores</template>
         <template #description>
-          Defina quais motoristas cada gestor pode consultar e quais outros Admins ficam vinculados a cada Admin. Corridas em que o gestor for responsavel tambem permanecem visiveis.
+          Defina quais usuários cada gestor pode consultar. Corridas em que o gestor for responsavel tambem permanecem visiveis.
         </template>
         <template #content>
           <div v-if="goaliDriverManagers.length" class="space-y-4">
@@ -474,7 +467,7 @@ const displayableRole = (role) => {
           </label>
         </div>
         <p v-else class="text-sm text-gray-500 dark:text-gray-400">
-          Nao ha usuarios elegiveis para este gestor.
+          Nao ha outros usuarios nesta equipe para vincular a este gestor.
         </p>
         <InputError :message="driverAssignmentForm.errors.driver_ids" class="mt-3" />
       </template>

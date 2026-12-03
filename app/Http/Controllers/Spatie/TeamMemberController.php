@@ -100,13 +100,6 @@ class TeamMemberController extends Controller
                     ->where('manager_id', $userId)
                     ->delete();
             }
-
-            if (! in_array($role->name, ['Motorista', 'Admin'], true)) {
-                DB::table('goali_driver_assignments')
-                    ->where('team_id', $team->id)
-                    ->where('driver_id', $userId)
-                    ->delete();
-            }
         }
 
         return back(303);
@@ -135,12 +128,7 @@ class TeamMemberController extends Controller
             'driver_ids.*' => ['required', 'integer', 'distinct'],
         ]);
         $driverIds = array_map('intval', $validated['driver_ids']);
-        $assignableRoles = $manager->pivot->role === 'Admin'
-            ? ['Motorista', 'Admin']
-            : ['Motorista'];
         $eligibleDriverIds = $team->users()
-            ->wherePivotIn('role', $assignableRoles)
-            ->where('users.id', '<>', $manager->id)
             ->whereIn('users.id', $driverIds)
             ->pluck('users.id')
             ->map(fn ($id) => (int) $id)
@@ -148,9 +136,7 @@ class TeamMemberController extends Controller
 
         if (count($eligibleDriverIds) !== count($driverIds)) {
             throw ValidationException::withMessages([
-                'driver_ids' => $manager->pivot->role === 'Admin'
-                    ? 'Selecione motoristas ou outros Admins desta equipe.'
-                    : 'Selecione somente motoristas desta equipe.',
+                'driver_ids' => 'Selecione somente usuários desta equipe.',
             ]);
         }
 
@@ -175,7 +161,7 @@ class TeamMemberController extends Controller
             }
         });
 
-        return back(303)->with('success', 'Motoristas atribuidos com sucesso.');
+        return back(303)->with('success', 'Usuários vinculados com sucesso.');
     }
 
     /**

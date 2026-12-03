@@ -878,7 +878,7 @@ class GoaliTripTest extends TestCase
 
     }
 
-    public function test_admin_can_assign_another_admin_to_an_admin_manager(): void
+    public function test_admin_can_assign_any_team_member_to_admin_managers(): void
     {
         $admin = User::create([
             'name' => 'Admin gerente',
@@ -912,41 +912,51 @@ class GoaliTripTest extends TestCase
         $driver->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
         $driver->teams()->attach($team->id, ['role' => 'Motorista']);
 
+        $spectator = User::create([
+            'name' => 'Espectador',
+            'email' => 'spectator-assignee@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $spectator->forceFill(['email_verified_at' => now(), 'current_team_id' => $team->id])->save();
+        $spectator->teams()->attach($team->id, ['role' => 'Espectador']);
+
         $this->actingAs($admin)
             ->put(route('team-members.goali-drivers.update', [$team->id, $admin->id]), [
-                'driver_ids' => [$driver->id, $otherAdmin->id],
+                'driver_ids' => [$admin->id, $driver->id, $otherAdmin->id, $administrativo->id, $spectator->id],
             ])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('goali_driver_assignments', [
-            'team_id' => $team->id,
-            'manager_id' => $admin->id,
-            'driver_id' => $otherAdmin->id,
-        ]);
-        $this->assertDatabaseHas('goali_driver_assignments', [
-            'team_id' => $team->id,
-            'manager_id' => $admin->id,
-            'driver_id' => $driver->id,
-        ]);
+        foreach ([$admin, $driver, $otherAdmin, $administrativo, $spectator] as $assignedUser) {
+            $this->assertDatabaseHas('goali_driver_assignments', [
+                'team_id' => $team->id,
+                'manager_id' => $admin->id,
+                'driver_id' => $assignedUser->id,
+            ]);
+        }
 
         $this->actingAs($admin)
-            ->from(route('teams.show', $team))
             ->put(route('team-members.goali-drivers.update', [$team->id, $administrativo->id]), [
-                'driver_ids' => [$otherAdmin->id],
+                'driver_ids' => [$administrativo->id, $otherAdmin->id, $spectator->id],
             ])
-            ->assertRedirect(route('teams.show', $team))
-            ->assertSessionHasErrors('driver_ids');
+            ->assertRedirect();
 
         $this->actingAs($admin)
             ->get(route('teams.show', $team))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('goaliAssignableUsers', fn ($users) => collect($users)
-                    ->contains(fn ($user) => $user['id'] === $otherAdmin->id && $user['role'] === 'Admin'))
+                    ->pluck('id')->sort()->values()->all()
+                    === collect([$admin->id, $otherAdmin->id, $administrativo->id, $driver->id, $spectator->id])
+                        ->sort()->values()->all())
                 ->where('goaliDriverManagers', fn ($managers) => collect($managers)
                     ->contains(fn ($manager) => $manager['id'] === $admin->id
                         && collect($manager['driverIds'])->sort()->values()->all()
-                            === collect([$driver->id, $otherAdmin->id])->sort()->values()->all())));
+                            === collect([$admin->id, $driver->id, $otherAdmin->id, $administrativo->id, $spectator->id])
+                                ->sort()->values()->all())
+                    && collect($managers)->contains(fn ($manager) => $manager['id'] === $administrativo->id
+                        && collect($manager['driverIds'])->sort()->values()->all()
+                            === collect([$administrativo->id, $otherAdmin->id, $spectator->id])
+                                ->sort()->values()->all())));
     }
 
     public function test_admin_sees_all_trips_and_administrativo_sees_assigned_trips(): void

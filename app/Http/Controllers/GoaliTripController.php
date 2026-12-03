@@ -928,7 +928,6 @@ class GoaliTripController extends Controller
             })
             ->where('goali_driver_assignments.team_id', $user->current_team_id)
             ->where('goali_driver_assignments.manager_id', $user->id)
-            ->where('team_user.role', 'Motorista')
             ->pluck('goali_driver_assignments.driver_id')
             ->map(fn($id) => (int) $id)
             ->all();

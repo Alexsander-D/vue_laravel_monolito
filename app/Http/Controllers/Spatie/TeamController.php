@@ -38,7 +38,6 @@ class TeamController extends Controller
             && $viewer?->pivot?->role === 'Admin';
         $goaliAssignableUsers = $canManageGoaliDriverAssignments
             ? $team->users
-                ->filter(fn ($member) => in_array($member->pivot->role, ['Motorista', 'Admin'], true))
                 ->map(fn ($member) => [
                     'id' => (int) $member->id,
                     'name' => $member->name,
