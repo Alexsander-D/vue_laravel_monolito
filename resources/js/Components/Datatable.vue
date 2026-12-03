@@ -73,6 +73,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  exportable: {
+    type: Boolean,
+    default: true,
+  },
   rowColumns: {
     type: Array,
     default: () => [],
@@ -146,17 +150,20 @@ const initializeDataTable = () => {
             },
           }
         : {}),
-      dom:
-        '<"d-flex align-items-center"<"col-6"B><"col-6 text-end"f>>t<"d-flex mt-2"<"col-6"i><"col-6 text-end"p>>',
-      buttons: [
-        {
-          extend: "excelHtml5",
-          text: "Baixar Excel",
-          exportOptions: {
-            orthogonal: "export",
-          },
-        },
-      ],
+      dom: props.exportable
+        ? '<"d-flex align-items-center"<"col-6"B><"col-6 text-end"f>>t<"d-flex mt-2"<"col-6"i><"col-6 text-end"p>>'
+        : '<"d-flex align-items-center"<"col-12 text-end"f>>t<"d-flex mt-2"<"col-6"i><"col-6 text-end"p>>',
+      buttons: props.exportable
+        ? [
+            {
+              extend: "excelHtml5",
+              text: "Baixar Excel",
+              exportOptions: {
+                orthogonal: "export",
+              },
+            },
+          ]
+        : [],
       language: {
         decimal: ",",
         thousands: ".",

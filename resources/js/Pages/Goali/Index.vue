@@ -127,6 +127,14 @@ const canEditTrip = (record) => (
   props.isAdmin
   || (props.isAdministrative && ["Criada", "Em Andamento"].includes(record.trip_status))
 );
+const canReturnToQueue = (record) => (
+  (props.isAdmin || props.isAdministrative)
+  && props.canCancelTrips
+  && record.trip_status !== "Criada"
+  && record.trip_status !== "Cancelada"
+  && record.driver_id !== null
+  && !["Pago", "Aguardando Aprovação"].includes(record.trip_status)
+);
 const canAdvanceTripStatus = (record) => (
   !props.isAdmin && !props.isAdministrative && props.isDriver && canDriverEditTrip(record)
 );
@@ -189,11 +197,7 @@ const tableData = computed(() => props.records.map((record) => ({
       : (canAdvanceTripStatus(record)
         ? `<button type="button" class="goali-action goali-action--status" data-goali-action="status" data-record-id="${Number(record.id)}">${nextTripStatus(record.trip_status) || "Atualizar status"}</button>`
         : ""),
-    props.canCancelTrips
-      && record.trip_status !== "Criada"
-      && record.trip_status !== "Cancelada"
-      && record.driver_id !== null
-      && !["Pago", "Aguardando Aprovação"].includes(record.trip_status)
+    canReturnToQueue(record)
       ? `<button type="button" class="goali-action goali-action--cancel" data-goali-action="cancel" data-record-id="${Number(record.id)}">Devolver à fila</button>`
       : "",
     props.isAdmin && record.trip_status !== "Cancelada"
@@ -511,6 +515,10 @@ onBeforeUnmount(() => {
               <div class="mx-auto mt-3 h-1 w-14 rounded-full bg-cyan-600" aria-hidden="true"></div>
             </div>
             <div class="col-span-12 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <a v-if="props.isAdmin" :href="reportUrl"
+                class="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                Exportar Excel
+              </a>
               <a v-if="props.canCreateTrips" :href="route('goali.form')"
                 class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Criar
                 Corrida</a>
@@ -689,7 +697,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div
-                  v-if="props.isAdmin || canEditTrip(record) || canAdvanceTripStatus(record) || (props.canCancelTrips && record.trip_status !== 'Criada' && record.trip_status !== 'Cancelada' && record.driver_id !== null && !['Pago', 'Aguardando Aprovação'].includes(record.trip_status))"
+                  v-if="props.isAdmin || canEditTrip(record) || canAdvanceTripStatus(record) || canReturnToQueue(record)"
                   class="flex flex-wrap gap-2 border-t border-gray-100 px-4 py-3 dark:border-gray-700">
                   <button v-if="canEditTrip(record)" type="button"
                     class="min-h-11 flex-1 rounded-md bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
@@ -698,7 +706,7 @@ onBeforeUnmount(() => {
                     class="min-h-11 flex-1 rounded-md bg-cyan-700 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
                     @click="advanceTripStatus(record)">{{ nextTripStatus(record.trip_status) }}</button>
                   <button
-                    v-if="props.canCancelTrips && record.trip_status !== 'Criada' && record.trip_status !== 'Cancelada' && record.driver_id !== null && !['Pago', 'Aguardando Aprovação'].includes(record.trip_status)"
+                    v-if="canReturnToQueue(record)"
                     type="button"
                     class="min-h-11 flex-1 rounded-md bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
                     @click="returnTripToQueue(record)">Devolver à fila</button>
@@ -732,7 +740,7 @@ onBeforeUnmount(() => {
 
           <Datatable class="col-span-12 hidden w-full min-w-0 lg:block" :thead="tableHeaders" :tbody="tableData"
             :row-columns="tableColumns" :column-renderers="tableColumnRenderers" :id="tableId" :order-by="[]"
-            :row-class="tripRowClass" managed-rows />
+            :row-class="tripRowClass" :exportable="false" managed-rows />
         </div>
       </section>
 

@@ -90,6 +90,23 @@ const panelClasses = computed(() => props.fullscreenOnMobile
                         fullscreenOnMobile && 'min-h-full rounded-none ring-0 lg:min-h-0 lg:rounded-md lg:ring-1',
                     ]"
                 >
+                    <button
+                        v-if="fullscreenOnMobile"
+                        type="button"
+                        aria-label="Fechar menu"
+                        class="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md ring-1 ring-gray-200 lg:hidden dark:bg-gray-800 dark:text-white dark:ring-gray-700"
+                        @click.stop="open = false"
+                    >
+                        <svg
+                            class="h-5 w-5"
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                     <slot name="content" />
                 </div>
             </div>

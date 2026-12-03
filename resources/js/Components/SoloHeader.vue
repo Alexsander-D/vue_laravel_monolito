@@ -137,11 +137,11 @@ onUnmounted(() => {
         <span v-else-if="logoText" class="text-lg font-semibold stringColor sm:text-xl">
           {{ logoText }}
         </span>
-      </Link>
-      <p v-if="normalizedTeamName === 'GOALI TRANSPORTES'"
+        <p v-if="normalizedTeamName === 'GOALI TRANSPORTES'"
         class="mt-1 max-w-full text-[0.65rem] leading-tight text-gray-700 dark:text-neutral-300 sm:text-xs">
         "Porque eu sei que meu redentor vive, e por fim se levantará sobre a terra" -Jó 19:25
       </p>
+    </Link>
     </div>
     <!-- FIM LOGOMARCA -->
 

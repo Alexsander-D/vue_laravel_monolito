@@ -377,8 +377,8 @@ class GoaliTripController extends Controller
 
     public function export(Request $request)
     {
-        abort_unless($this->hasPermission($request->user(), self::PERMISSION_VIEW_TRIPS), 403);
         $user = $request->user();
+        abort_unless($user && $this->isAdmin($user), 403);
         $filters = $this->validatedFilters($request);
         $records = $this->filterRecords($this->recordsForDateRange($filters, $user), $filters, $user);
         $spreadsheet = new Spreadsheet();
