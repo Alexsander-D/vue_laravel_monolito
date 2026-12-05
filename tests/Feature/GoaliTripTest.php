@@ -17,6 +17,41 @@ class GoaliTripTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_trip_responsible_uses_user_id_and_tracks_renamed_users(): void
+    {
+        $user = User::create([
+            'name' => 'Administrador Goali',
+            'email' => 'admin-renamed-goali@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $this->attachToGoaliTeam($user, 'Admin');
+
+        $this->actingAs($user)
+            ->post(route('goali.store'), [
+                'travel_datetime' => now()->addDay()->format('Y-m-d\TH:i'),
+                'status' => 'ENTRADA',
+                'solicitation' => 'Empresa',
+                'origin' => 'Origem',
+                'destination' => 'Destino',
+                'passenger' => 'Passageiro',
+                'amount' => '50.00',
+            ])
+            ->assertRedirect(route('goali.index'));
+
+        $trip = GoaliTrip::firstOrFail();
+        $this->assertSame($user->id, $trip->responsible_user_id);
+
+        $user->forceFill(['name' => 'Goali Transportes Admin'])->save();
+
+        $this->actingAs($user)
+            ->get(route('goali.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('records.0.responsible', 'Goali Transportes Admin')
+                ->where('records.0.responsible_user_id', $user->id));
+    }
+
     public function test_administrativo_can_create_for_self_and_assigned_drivers_and_view_scoped_trips(): void
     {
         $administrativo = User::create([
@@ -78,7 +113,7 @@ class GoaliTripTest extends TestCase
         $this->assertDatabaseHas('goali_trips', [
             'passenger' => 'Passageiro Administrativo',
             'driver_id' => $driver->id,
-            'responsible' => $administrativo->name,
+            'responsible_user_id' => $administrativo->id,
             'trip_status' => 'Criada',
             'observation' => 'Observação de teste',
         ]);
@@ -100,7 +135,7 @@ class GoaliTripTest extends TestCase
         $this->assertDatabaseHas('goali_trips', [
             'origin' => $payload['origin'],
             'driver_id' => $administrativo->id,
-            'responsible' => $administrativo->name,
+            'responsible_user_id' => $administrativo->id,
         ]);
 
         $this->post(route('goali.store'), [
@@ -147,6 +182,7 @@ class GoaliTripTest extends TestCase
             'origin' => 'Origem',
             'destination' => 'Destino',
             'passenger' => 'Corrida de teste',
+            'responsible_user_id' => User::where('name', $responsible)->value('id'),
             'responsible' => $responsible,
             'amount' => '10.00',
         ]);
@@ -190,14 +226,16 @@ class GoaliTripTest extends TestCase
         $this->get(route('goali.index', [
             'startDate' => now()->toDateString(),
             'endDate' => now()->toDateString(),
-            'responsible' => $otherAdmin->name,
+            'responsible' => $otherAdmin->id,
             'status' => 'ENTRADA',
         ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('filters.responsible', $otherAdmin->name)
+                ->where('filters.responsible', (string) $otherAdmin->id)
                 ->where('summary.count', 1)
-                ->where('responsibles', fn ($values) => $values->contains($otherAdmin->name)));
+                ->where('responsibles', fn ($values) => $values->contains(
+                    fn ($responsible) => $responsible['id'] === $otherAdmin->id
+                )));
     }
 
     public function test_creating_a_role_redirects_to_the_updated_roles_page(): void
@@ -346,7 +384,7 @@ class GoaliTripTest extends TestCase
             'origin' => 'Origem informada',
             'destination' => 'Destino informado',
             'passenger' => 'Passageiro Teste',
-            'responsible' => 'Operador Teste',
+            'responsible_user_id' => $user->id,
             'amount' => '125.50',
         ]);
 
@@ -1026,6 +1064,7 @@ class GoaliTripTest extends TestCase
             'origin' => $passenger,
             'destination' => 'Destino',
             'passenger' => $passenger,
+            'responsible_user_id' => User::where('name', $responsible)->value('id'),
             'responsible' => $responsible,
             'amount' => '10.00',
         ]);
@@ -1291,7 +1330,7 @@ class GoaliTripTest extends TestCase
             ->get(route('goali.form'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('responsibleOptions', [$manager->name]));
+                ->where('responsibleOptions', [['id' => $manager->id, 'name' => $manager->name]]));
 
         $payload = [
             'travel_datetime' => now()->format('Y-m-d\TH:i'),
@@ -1304,15 +1343,15 @@ class GoaliTripTest extends TestCase
         ];
 
         $this->from('/goali/form')
-            ->post(route('goali.store'), [...$payload, 'responsible' => $driver->name])
+            ->post(route('goali.store'), [...$payload, 'responsible_user_id' => $driver->id])
             ->assertRedirect('/goali/form')
-            ->assertSessionHasErrors('responsible');
+            ->assertSessionHasErrors('responsible_user_id');
 
-        $this->post(route('goali.store'), [...$payload, 'responsible' => $manager->name])
+        $this->post(route('goali.store'), [...$payload, 'responsible_user_id' => $manager->id])
             ->assertRedirect(route('goali.index'));
         $this->assertDatabaseHas('goali_trips', [
             'driver_id' => $driver->id,
-            'responsible' => $manager->name,
+            'responsible_user_id' => $manager->id,
         ]);
     }
 
@@ -1479,10 +1518,10 @@ class GoaliTripTest extends TestCase
                 'origin' => 'Nova origem',
                 'destination' => 'Novo destino',
                 'passenger' => 'Novo passageiro',
-                'responsible' => $driver->name,
+                'responsible_user_id' => $driver->id,
                 'amount' => '30.00',
             ])
-            ->assertRedirect('/goali/form')
+            ->assertRedirect(route('goali.index'))
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('goali_trips', 2);
@@ -2011,7 +2050,7 @@ class GoaliTripTest extends TestCase
             'origin' => $trip->origin,
             'destination' => $trip->destination,
             'passenger' => $trip->passenger,
-            'responsible' => $trip->responsible,
+            'responsible_user_id' => $trip->responsible_user_id,
             'amount' => $trip->amount,
         ], fn ($value) => $value !== null);
     }

@@ -19,6 +19,7 @@ const props = defineProps({
   drivers: { type: Array, default: () => [] },
   filterDrivers: { type: Array, default: () => [] },
   responsibles: { type: Array, default: () => [] },
+  responsibleOptions: { type: Array, default: () => [] },
   tripStatuses: { type: Array, default: () => [] },
   tripRoles: { type: Array, default: () => [] },
   summary: { type: Object, required: true },
@@ -95,6 +96,12 @@ const selectedFilterDriver = computed({
     filters.driverId = driver?.id ?? null;
   },
 });
+const selectedFilterResponsible = computed({
+  get: () => props.responsibles.find((responsible) => responsible.id === Number(filters.responsible)) || null,
+  set: (responsible) => {
+    filters.responsible = responsible?.id ?? "";
+  },
+});
 const editTripStatusOptions = computed(() => {
   if (!editingRecord.value || (!props.isAdmin && !props.isAdministrative)) {
     return [];
@@ -117,6 +124,12 @@ const selectedEditDriver = computed({
   get: () => props.drivers.find((driver) => driver.id === Number(editForm.driver_id)) || null,
   set: (driver) => {
     editForm.driver_id = driver?.id ?? null;
+  },
+});
+const selectedEditResponsible = computed({
+  get: () => props.responsibleOptions.find((responsible) => responsible.id === Number(editForm.responsible_user_id)) || null,
+  set: (responsible) => {
+    editForm.responsible_user_id = responsible?.id ?? null;
   },
 });
 const canDriverEditTrip = (record) => (
@@ -317,7 +330,7 @@ const startEdit = (record) => {
       record.company_profit === null || record.company_profit === undefined
         ? ""
         : Number(record.company_profit).toFixed(2),
-    responsible: record.responsible,
+    responsible_user_id: record.responsible_user_id,
   }).reset();
 };
 
@@ -555,8 +568,8 @@ onBeforeUnmount(() => {
                 v-model="selectedFilterDriver" :options="props.filterDrivers" aria-label="Motorista" label="name"
                 track-by="id" placeholder="Todos" @update:model-value="applyOtherFilters" /></div>
             <div class="filter-label"><span>Responsável</span><Select
-                v-model="filters.responsible" :options="props.responsibles" aria-label="Responsável" placeholder="Todos"
-                @select2-close="applyOtherFilters" /></div>
+                v-model="selectedFilterResponsible" :options="props.responsibles" aria-label="Responsável" label="name"
+                track-by="id" placeholder="Todos" @update:model-value="applyOtherFilters" /></div>
             <div v-if="props.isAdmin && props.tripRoles.length" class="filter-label"><span>Função do
                 motorista</span><Select v-model="filters.driverRole" :options="props.tripRoles"
                 aria-label="Função do motorista" placeholder="Todas" @select2-close="applyOtherFilters" /></div>
@@ -809,9 +822,9 @@ onBeforeUnmount(() => {
               <InputError :message="editForm.errors.observation" />
             </label>
             <label class="filter-label">Responsável
-              <TextInput v-model="editForm.responsible" type="text" class="mt-1 block w-full" :readonly="props.isDriver"
-                required />
-              <InputError :message="editForm.errors.responsible" />
+              <Select v-model="selectedEditResponsible" :options="props.responsibleOptions" label="name" track-by="id"
+                class="mt-1 block w-full" placeholder="Selecione o responsável" :allow-empty="false" required />
+              <InputError :message="editForm.errors.responsible_user_id" />
             </label>
             <label class="filter-label">Valor (R$)
               <TextInput v-model="editForm.amount" type="number" class="mt-1 block w-full" min="0" step="0.01"

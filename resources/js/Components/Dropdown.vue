@@ -33,8 +33,8 @@ onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
 
 const widthClass = computed(() => {
     const widths = props.fullscreenOnMobile
-        ? { '48': 'lg:w-48' }
-        : { '48': 'w-48' };
+        ? { '48': 'lg:w-48', '60': 'lg:w-60' }
+        : { '48': 'w-48', '60': 'w-60' };
 
     return widths[props.width.toString()];
 });

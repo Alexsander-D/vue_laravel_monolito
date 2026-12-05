@@ -39,6 +39,7 @@ class GoaliTripController extends Controller
         return Inertia::render('Goali/Form', [
             'solicitations' => $user ? $this->solicitationOptionsForUser($user) : [],
             'responsibleUser' => $user?->name ?? '',
+            'responsibleUserId' => $user?->id,
             'responsibleOptions' => $user && $this->isDriver($user)
                 ? $this->responsibleOptionsForDriver($user)
                 : [],
@@ -87,6 +88,13 @@ class GoaliTripController extends Controller
 
         if ($this->isDriver($user)) {
             $request->merge(['driver_id' => $user->getAuthIdentifier()]);
+
+            if (! $request->filled('responsible_user_id')) {
+                $responsibleOptions = $this->responsibleOptionsForDriver($user);
+                if (count($responsibleOptions) === 1 && (int) $responsibleOptions[0]['id'] === (int) $user->id) {
+                    $request->merge(['responsible_user_id' => $user->id]);
+                }
+            }
         }
 
         $validated = $this->validatedTrip($request, $user, true);
@@ -94,7 +102,7 @@ class GoaliTripController extends Controller
         $validated = $this->applyDirectoryValues($validated, $user);
         $validated['user_id'] = $user->getAuthIdentifier();
         if (! $this->isDriver($user)) {
-            $validated['responsible'] = $user->name;
+            $validated['responsible_user_id'] = $user->getAuthIdentifier();
         }
         $createdForAnotherDriver = ($this->isAdmin($user) || $this->canCreateForDrivers($user))
             && ! empty($validated['driver_id'])
@@ -138,6 +146,11 @@ class GoaliTripController extends Controller
             if (! $isAdmin) {
                 $record->makeHidden('company_profit');
             }
+
+            $record->setAttribute(
+                'responsible',
+                $record->responsibleUser?->name ?? $record->getRawOriginal('responsible')
+            );
 
             if (! $record->driver) {
                 return;
@@ -191,8 +204,18 @@ class GoaliTripController extends Controller
             'solicitations' => $this->solicitationOptionsForUser($user),
             'passengers' => $this->passengerOptionsForRecords($periodRecords),
             'responsibles' => ($this->canViewAllTrips($user) || $isAdmin)
-                ? $periodRecords->pluck('responsible')->filter()->unique()->sort()->values()->all()
+                ? $periodRecords
+                    ->filter(fn (GoaliTrip $record) => $record->responsibleUser)
+                    ->map(fn (GoaliTrip $record) => [
+                        'id' => $record->responsibleUser->id,
+                        'name' => $record->responsibleUser->name,
+                    ])
+                    ->unique('id')
+                    ->sortBy('name')
+                    ->values()
+                    ->all()
                 : [],
+            'responsibleOptions' => $isAdmin ? $this->responsibleOptionsForCurrentTeam($user) : [],
             'tripStatuses' => self::TRIP_STATUSES,
             'tripRoles' => $isAdmin ? $this->tripRoleOptionsForCurrentTeam($user) : [],
             'drivers' => $this->filterDriversForCurrentUser($user),
@@ -403,7 +426,7 @@ class GoaliTripController extends Controller
                 $record->destination,
                 $record->passenger,
                 $record->driver?->name ?? '',
-                $record->responsible,
+                $record->responsibleUser?->name ?? $record->responsible,
                 (float) $record->amount,
                 $record->cancelled_by_role
                     ? $record->cancelled_by_role . ': ' . $record->cancelled_by_name
@@ -520,7 +543,7 @@ class GoaliTripController extends Controller
                 'integer',
                 Rule::in($this->filterableDriverIdsForCurrentTeam($user)),
             ];
-            $rules['responsible'] = ['nullable', 'string', 'max:255'];
+            $rules['responsible'] = ['nullable', 'integer', Rule::exists('users', 'id')];
             $roles = $this->tripRoleOptionsForCurrentTeam($user);
             $rules['driverRole'] = ['nullable', 'string', Rule::in($roles)];
             $rules['responsibleRole'] = ['nullable', 'string', Rule::in($roles)];
@@ -554,7 +577,10 @@ class GoaliTripController extends Controller
         return $this->queryForUser($user)
             ->when($filters['startDate'] ?? null, fn($query, $date) => $query->whereDate('travel_date', '>=', $date))
             ->when($filters['endDate'] ?? null, fn($query, $date) => $query->whereDate('travel_date', '<=', $date))
-            ->with('driver:id,name,profile_photo_path')
+            ->with([
+                'driver:id,name,profile_photo_path',
+                'responsibleUser:id,name',
+            ])
             ->orderByRaw("CASE trip_status WHEN 'Criada' THEN 0 WHEN 'Em Andamento' THEN 1 WHEN 'Aguardando Aprovação' THEN 2 WHEN 'Pago' THEN 3 ELSE 4 END")
             ->orderBy('travel_date', $sortOrder)
             ->orderBy('travel_time', $sortOrder)
@@ -573,24 +599,24 @@ class GoaliTripController extends Controller
         $passenger = $filters['passenger'] ?? '';
         $responsible = $filters['responsible'] ?? '';
         $driverRoles = [];
-        $responsibleNamesByRole = [];
+        $responsibleIdsByRole = [];
 
         if ($driverRole !== '' || $responsibleRole !== '') {
             $members = DB::table('team_user')
                 ->join('users', 'users.id', '=', 'team_user.user_id')
                 ->where('team_user.team_id', $user->current_team_id)
-                ->get(['team_user.user_id', 'team_user.role', 'users.name']);
+                ->get(['team_user.user_id', 'team_user.role']);
 
             $driverRoles = $members
                 ->mapWithKeys(fn($member) => [(int) $member->user_id => $member->role])
                 ->all();
-            $responsibleNamesByRole = $members
+            $responsibleIdsByRole = $members
                 ->groupBy('role')
-                ->map(fn($roleMembers) => $roleMembers->pluck('name')->all())
+                ->map(fn($roleMembers) => $roleMembers->pluck('user_id')->map(fn ($id) => (int) $id)->all())
                 ->all();
         }
 
-        return $records->filter(function (GoaliTrip $record) use ($statuses, $tripStatuses, $solicitations, $driverId, $driverRole, $responsibleRole, $passenger, $responsible, $driverRoles, $responsibleNamesByRole) {
+        return $records->filter(function (GoaliTrip $record) use ($statuses, $tripStatuses, $solicitations, $driverId, $driverRole, $responsibleRole, $passenger, $responsible, $driverRoles, $responsibleIdsByRole) {
             if ($statuses && ! in_array($record->status, $statuses, true)) {
                 return false;
             }
@@ -615,11 +641,11 @@ class GoaliTripController extends Controller
                 return false;
             }
 
-            if ($responsibleRole !== '' && ! in_array($record->responsible, $responsibleNamesByRole[$responsibleRole] ?? [], true)) {
+            if ($responsibleRole !== '' && ! in_array((int) $record->responsible_user_id, $responsibleIdsByRole[$responsibleRole] ?? [], true)) {
                 return false;
             }
 
-            if ($responsible !== '' && $record->responsible !== $responsible) {
+            if ($responsible !== '' && $responsible !== null && (string) $record->responsible_user_id !== (string) $responsible) {
                 return false;
             }
 
@@ -668,8 +694,11 @@ class GoaliTripController extends Controller
             $assignedDriverIds = $this->assignedDriverIdsForCurrentTeam($user);
 
             $query->where(function ($query) use ($user, $assignedDriverIds) {
-                // Corridas em que é o responsável.
-                $query->where('responsible', $user->name)
+                $query->where('responsible_user_id', $user->id)
+                    ->orWhere(function ($query) use ($user) {
+                        $query->whereNull('responsible_user_id')
+                            ->where('user_id', $user->id);
+                    })
 
                     // Corridas em que ele próprio é o motorista.
                     ->orWhere('driver_id', $user->id);
@@ -685,7 +714,11 @@ class GoaliTripController extends Controller
                     $query->where('driver_id', $user->id)
                         ->orWhereNull('driver_id');
                 } else {
-                    $query->where('responsible', $user->name)
+                    $query->where('responsible_user_id', $user->id)
+                        ->orWhere(function ($query) use ($user) {
+                            $query->whereNull('responsible_user_id')
+                                ->where('user_id', $user->id);
+                        })
                         ->orWhere('driver_id', $user->id);
                 }
             });
@@ -758,12 +791,19 @@ class GoaliTripController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'passenger' => ['required', 'string'],
             'observation' => ['nullable', 'string', 'max:5000'],
-            'responsible' => ['required', 'string', 'max:255'],
+            'responsible_user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) use ($user) {
+                    $query->whereIn('id', $this->responsibleUserIdsForCurrentTeam($user));
+                }),
+            ],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
         ];
 
         if ($this->isDriver($user)) {
-            $rules['responsible'][] = Rule::in($this->responsibleOptionsForDriver($user));
+            $rules['responsible_user_id'][] = 'required';
+            $rules['responsible_user_id'][] = Rule::in(array_column($this->responsibleOptionsForDriver($user), 'id'));
         }
 
         if ($includeCompanyProfit && $this->isAdmin($user)) {
@@ -936,7 +976,7 @@ class GoaliTripController extends Controller
     private function responsibleOptionsForDriver(User $user): array
     {
         if (! $user->current_team_id) {
-            return [$user->name];
+            return [['id' => $user->id, 'name' => $user->name]];
         }
 
         $responsibles = DB::table('goali_driver_assignments')
@@ -950,10 +990,39 @@ class GoaliTripController extends Controller
             ->whereIn('team_user.role', ['Admin', 'Administrativo'])
             ->distinct()
             ->orderBy('users.name')
-            ->pluck('users.name')
+            ->get(['users.id', 'users.name'])
+            ->map(fn ($responsible) => [
+                'id' => (int) $responsible->id,
+                'name' => $responsible->name,
+            ])
             ->all();
 
-        return $responsibles ?: [$user->name];
+        return $responsibles ?: [['id' => $user->id, 'name' => $user->name]];
+    }
+
+    private function responsibleOptionsForCurrentTeam(User $user): array
+    {
+        $team = $user->currentTeam;
+
+        if (! $team) {
+            return [];
+        }
+
+        return $team
+            ->users()
+            ->get(['users.id', 'users.name'])
+            ->sortBy('name')
+            ->map(fn (User $responsible) => [
+                'id' => $responsible->id,
+                'name' => $responsible->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function responsibleUserIdsForCurrentTeam(User $user): array
+    {
+        return array_column($this->responsibleOptionsForCurrentTeam($user), 'id');
     }
 
     private function companiesForCurrentTeam(User $user): array

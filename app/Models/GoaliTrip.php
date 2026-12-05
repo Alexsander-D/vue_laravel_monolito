@@ -14,6 +14,7 @@ class GoaliTrip extends Model
         'passenger_id',
         'passenger_ids',
         'driver_id',
+        'responsible_user_id',
         'in_progress_started_at',
         'cancelled_by_name',
         'cancelled_by_role',
@@ -45,6 +46,11 @@ class GoaliTrip extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'driver_id');
+    }
+
+    public function responsibleUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_user_id');
     }
 
     public function company(): BelongsTo

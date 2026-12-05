@@ -702,7 +702,7 @@ onUnmounted(() => {
           hidden: !isMenuOpen,
           block: isMenuOpen,
         }" class="relative mx-auto">
-          <Dropdown align="right" fullscreen-on-mobile>
+          <Dropdown align="right" width="60" fullscreen-on-mobile>
             <template #trigger>
               <button v-if="$page.props.jetstream.managesProfilePhotos"
                 class="flex text-sm rounded-full focus:outline-none focus:border-gray-300 transition">
@@ -725,27 +725,27 @@ onUnmounted(() => {
 
             <template #content>
               <!-- Account Management -->
-              <div class="py-3 px-4 bg-gray-800">
+              <div class="bg-gray-800 px-4 py-3">
                 <p class="text-sm text-gray-200">Logado como:</p>
                 <p class="text-sm font-medium text-gray-200">
                   AT{{ $page.props.auth.user.id }} - {{ $page.props.auth.user.name }}
                 </p>
               </div>
 
-              <Link class="themeColor justify-center flex items-center gap-x-3.5 py-2 text-sm focus:ring-2 w-full"
+              <Link class="themeColor flex w-full items-center justify-center gap-x-3.5 px-4 py-3 text-sm focus:ring-2"
                 :href="route('profile.show')">
                 Perfil
               </Link>
 
               <button type="button"
-                class="themeColor justify-center flex items-center gap-x-3.5 py-2 text-sm focus:ring-2 w-full"
+                class="themeColor flex w-full items-center justify-center gap-x-3.5 px-4 py-3 text-sm focus:ring-2"
                 @click="switchTheme">
                 Alterar Tema
               </button>
 
               <!-- Authentication -->
               <button type="button"
-                class="themeColor justify-center flex items-center gap-x-3.5 py-2 text-sm focus:ring-2 w-full"
+                class="themeColor flex w-full items-center justify-center gap-x-3.5 px-4 py-3 text-sm focus:ring-2"
                 @click="logout">
                 Log Out
               </button>

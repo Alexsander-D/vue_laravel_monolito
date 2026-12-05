@@ -12,6 +12,7 @@ import { computed, ref, watch } from "vue";
 const props = defineProps({
   solicitations: { type: Array, default: () => [] },
   responsibleUser: { type: String, default: "" },
+  responsibleUserId: { type: Number, default: null },
   responsibleOptions: { type: Array, default: () => [] },
   initialTripStatus: { type: String, default: "Criada" },
   currentUserId: { type: Number, default: null },
@@ -59,7 +60,7 @@ const form = useForm({
   destination: "",
   passenger: "",
   observation: "",
-  responsible: props.isDriver ? "" : props.responsibleUser,
+  responsible_user_id: props.isDriver ? null : props.responsibleUserId,
   amount: "",
 });
 const page = usePage();
@@ -75,6 +76,12 @@ const selectedDriver = computed({
   get: () => props.drivers.find((driver) => driver.id === Number(form.driver_id)) || null,
   set: (driver) => {
     form.driver_id = driver?.id ?? null;
+  },
+});
+const selectedResponsible = computed({
+  get: () => props.responsibleOptions.find((responsible) => responsible.id === Number(form.responsible_user_id)) || null,
+  set: (responsible) => {
+    form.responsible_user_id = responsible?.id ?? null;
   },
 });
 const selectedCompany = computed({
@@ -240,12 +247,12 @@ const submit = () => {
               <label for="responsible"
                 class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Usuário responsável
                 <span>*</span></label>
-              <Select v-if="props.isDriver" id="responsible" v-model="form.responsible"
-                :options="props.responsibleOptions" class="mt-1 block w-full" placeholder="Selecione o responsável"
+              <Select v-if="props.isDriver" id="responsible" v-model="selectedResponsible"
+                :options="props.responsibleOptions" label="name" track-by="id" class="mt-1 block w-full" placeholder="Selecione o responsável"
                 :allow-empty="false" :select2="true" required />
-              <TextInput v-else id="responsible" v-model="form.responsible" type="text" class="mt-1 block w-full"
-                maxlength="255" required :readonly="Boolean(props.responsibleUser)" />
-              <InputError :message="form.errors.responsible" class="mt-2" />
+              <TextInput v-else id="responsible" :model-value="props.responsibleUser" type="text" class="mt-1 block w-full"
+                readonly />
+              <InputError :message="form.errors.responsible_user_id" class="mt-2" />
             </div>
 
             <div class="grid grid-cols-2 gap-3 md:col-span-2 md:gap-4">
