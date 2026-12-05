@@ -702,7 +702,7 @@ onUnmounted(() => {
           hidden: !isMenuOpen,
           block: isMenuOpen,
         }" class="relative mx-auto">
-          <Dropdown align="right" width="60" fullscreen-on-mobile>
+          <Dropdown align="right" width="72" fullscreen-on-mobile>
             <template #trigger>
               <button v-if="$page.props.jetstream.managesProfilePhotos"
                 class="flex text-sm rounded-full focus:outline-none focus:border-gray-300 transition">

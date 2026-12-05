@@ -33,8 +33,8 @@ onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
 
 const widthClass = computed(() => {
     const widths = props.fullscreenOnMobile
-        ? { '48': 'lg:w-48', '60': 'lg:w-60' }
-        : { '48': 'w-48', '60': 'w-60' };
+        ? { '48': 'lg:w-48', '60': 'lg:w-60', '72': 'lg:w-72' }
+        : { '48': 'w-48', '60': 'w-60', '72': 'w-72' };
 
     return widths[props.width.toString()];
 });
@@ -56,7 +56,7 @@ const alignmentClasses = computed(() => {
 });
 
 const panelClasses = computed(() => props.fullscreenOnMobile
-    ? 'fixed inset-0 z-50 w-screen overflow-y-auto rounded-none lg:absolute lg:inset-auto lg:mt-2 lg:w-auto lg:overflow-visible lg:rounded-md lg:shadow-lg'
+    ? 'fixed inset-0 z-50 w-screen overflow-y-auto rounded-none lg:absolute lg:inset-auto lg:mt-2 lg:overflow-visible lg:rounded-md lg:shadow-lg'
     : 'absolute z-50 mt-2 rounded-md shadow-lg');
 </script>
 
