@@ -754,14 +754,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <div class="col-span-12 hidden items-center justify-between gap-3 rounded-t-md bg-cyan-50 px-3 py-2 text-sm text-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-100 lg:flex">
-            <div class="flex items-center gap-2">
-              <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 12h16m-5-5 5 5-5 5M9 7l-5 5 5 5" />
-              </svg>
-              <span>Use as setas ou arraste a barra para ver todas as colunas.</span>
-            </div>
+          <div class="col-span-12 hidden items-center justify-end gap-3 rounded-t-md bg-cyan-50 px-3 py-2 text-sm text-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-100 lg:flex">
             <div class="flex shrink-0 gap-2">
               <button type="button" aria-label="Rolar tabela para a esquerda"
                 class="goali-scroll-button" @click="scrollTable(-1)">
