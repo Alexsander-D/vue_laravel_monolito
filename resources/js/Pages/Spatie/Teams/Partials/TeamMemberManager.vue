@@ -1,0 +1,620 @@
+<script setup>
+import { computed, ref, defineProps } from "vue";
+import { router, useForm, usePage } from "@inertiajs/vue3";
+import ActionMessage from "@/Components/ActionMessage.vue";
+import ActionSection from "@/Components/ActionSection.vue";
+import ConfirmationModal from "@/Components/ConfirmationModal.vue";
+import DangerButton from "@/Components/DangerButton.vue";
+import DialogModal from "@/Components/DialogModal.vue";
+import FormSection from "@/Components/FormSection.vue";
+import InputError from "@/Components/InputError.vue";
+import InputLabel from "@/Components/InputLabel.vue";
+import PrimaryButton from "@/Components/PrimaryButton.vue";
+import SecondaryButton from "@/Components/SecondaryButton.vue";
+import SectionBorder from "@/Components/SectionBorder.vue";
+import Select from "@/Components/Select.vue";
+
+const props = defineProps({
+  team: Object,
+  availableRoles: Array,
+  userPermissions: Object,
+  unassignedUsers: {
+    type: Array,
+    default: () => [],
+  },
+  canManageGoaliDriverAssignments: { type: Boolean, default: false },
+  goaliDriverManagers: { type: Array, default: () => [] },
+  goaliAssignableUsers: { type: Array, default: () => [] },
+});
+
+const page = usePage();
+
+const addTeamMemberForm = useForm({
+  user_id: "",
+  role: null,
+});
+
+const unassignedUserOptions = computed(() =>
+  (props.unassignedUsers ?? []).map((user) => ({
+    ...user,
+    label: `${user.name} (${user.email})`,
+  }))
+);
+
+const selectedUnassignedUser = computed({
+  get: () => unassignedUserOptions.value.find((user) => user.id === addTeamMemberForm.user_id) ?? null,
+  set: (user) => {
+    addTeamMemberForm.user_id = user?.id ?? "";
+  },
+});
+
+const updateRoleForm = useForm({
+  role: null,
+});
+
+const leaveTeamForm = useForm({});
+const removeTeamMemberForm = useForm({});
+const driverAssignmentForm = useForm({ driver_ids: [] });
+
+const currentlyManagingRole = ref(false);
+const managingRoleFor = ref(null);
+const confirmingLeavingTeam = ref(false);
+const teamMemberBeingRemoved = ref(null);
+const driverAssignmentManager = ref(null);
+
+const addTeamMember = () => {
+  if (!addTeamMemberForm.role) {
+    addTeamMemberForm.setError("role", "Selecione também a função do colaborador.");
+    return;
+  }
+
+  addTeamMemberForm.post(route("team-members.store", props.team), {
+    errorBag: "addTeamMember",
+    preserveScroll: true,
+    onSuccess: () => addTeamMemberForm.reset(),
+  });
+};
+
+const cancelTeamInvitation = (invitation) => {
+  router.delete(route("team-invitations.destroy", invitation), {
+    preserveScroll: true,
+  });
+};
+
+const manageRole = (teamMember) => {
+  managingRoleFor.value = teamMember;
+  updateRoleForm.role = teamMember.pivot.role;
+  currentlyManagingRole.value = true;
+};
+
+const updateRole = () => {
+  updateRoleForm.put(
+    route("team-members.update", [props.team, managingRoleFor.value]),
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        currentlyManagingRole.value = false
+      },
+      onError: (errors) => {
+        console.error("Erro ao atualizar role:", errors)
+      },
+    }
+  )
+}
+
+const confirmLeavingTeam = () => {
+  confirmingLeavingTeam.value = true;
+};
+
+const leaveTeam = () => {
+  leaveTeamForm.delete(route("team-members.destroy", [props.team, page.props.auth.user]));
+};
+
+const confirmTeamMemberRemoval = (teamMember) => {
+  teamMemberBeingRemoved.value = teamMember;
+};
+
+const removeTeamMember = () => {
+  removeTeamMemberForm.delete(
+    route("team-members.destroy", [props.team, teamMemberBeingRemoved.value]),
+    {
+      errorBag: "removeTeamMember",
+      preserveScroll: true,
+      preserveState: true,
+      onSuccess: () => (teamMemberBeingRemoved.value = null),
+    }
+  );
+};
+
+const manageGoaliDriverAssignments = (manager) => {
+  driverAssignmentManager.value = manager;
+  driverAssignmentForm.defaults({ driver_ids: [...manager.driverIds] });
+  driverAssignmentForm.reset();
+  driverAssignmentForm.clearErrors();
+};
+
+const saveGoaliDriverAssignments = () => {
+  if (!driverAssignmentManager.value) {
+    return;
+  }
+
+  driverAssignmentForm.put(
+    route('team-members.goali-drivers.update', [props.team.id, driverAssignmentManager.value.id]),
+    {
+      preserveScroll: true,
+      onSuccess: () => { driverAssignmentManager.value = null; },
+    }
+  );
+};
+
+const availableGoaliAssignmentUsers = computed(() => props.goaliAssignableUsers);
+
+const allGoaliAssignmentUsersSelected = computed(() =>
+  availableGoaliAssignmentUsers.value.length > 0
+  && availableGoaliAssignmentUsers.value.every((user) => driverAssignmentForm.driver_ids.includes(user.id))
+);
+
+const toggleAllGoaliAssignmentUsers = () => {
+  driverAssignmentForm.driver_ids = allGoaliAssignmentUsersSelected.value
+    ? []
+    : availableGoaliAssignmentUsers.value.map((user) => user.id);
+};
+
+const displayableRole = (role) => {
+  const foundRole = props.availableRoles.find((r) => r.name === role);
+  return foundRole ? foundRole.name : "Role not found";
+};
+</script>
+
+<template>
+  <div>
+    <div v-if="userPermissions.canAddTeamMembers">
+      <SectionBorder />
+
+      <!-- Add Team Member -->
+      <FormSection @submitted="addTeamMember">
+        <template #title> Adicionar membro da equipe </template>
+
+        <template #description>
+          Adicione um novo membro à sua equipe, permitindo que ele colabore com você.
+        </template>
+
+        <template #form>
+          <div align="center">
+            <div class="max-w-xl text-sm text-gray-600 dark:text-gray-400">
+              Selecione um usuário do time não atribuído para adicioná-lo a esta equipe.
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-12 gap-2 sm:gap-6 mt-8">
+            <div class="col-span-2">
+              <label
+                class="font-medium inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200"
+                for="team-member"
+              >
+                Usuário
+              </label>
+            </div>
+
+            <div class="col-span-9">
+              <Select
+                id="team-member"
+                v-model="selectedUnassignedUser"
+                class="mt-1 block w-full"
+                :options="unassignedUserOptions"
+                label="label"
+                track-by="id"
+                placeholder="Selecione um usuário"
+                :disabled="unassignedUserOptions.length === 0"
+                required
+              />
+              <InputError :message="addTeamMemberForm.errors.user_id" class="mt-2" />
+              <p
+                v-if="unassignedUserOptions.length === 0"
+                class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+              >
+                Não há usuários disponíveis no time não atribuído.
+              </p>
+            </div>
+          </div>
+
+          <!-- Role -->
+          <div v-if="availableRoles.length > 0" class="col-span-6 lg:col-span-4">
+            <InputLabel for="roles" value="Função" />
+            <InputError :message="addTeamMemberForm.errors.role" class="mt-2" />
+
+            <div
+              class="relative z-0 mt-1 border border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer"
+            >
+              <button
+                v-for="(role, i) in availableRoles"
+                :key="role.key"
+                type="button"
+                class="relative px-4 py-3 inline-flex w-full rounded-lg focus:z-10 focus:outline-none focus:border-neutral-500 dark:focus:border-neutral-600 focus:ring-2 focus:ring-neutral-500 dark:focus:ring-neutral-600"
+                :class="{
+                  'border-t border-gray-200 dark:border-gray-700 focus:border-none rounded-t-none':
+                    i > 0,
+                  'rounded-b-none': i != Object.keys(availableRoles).length - 1,
+                }"
+                @click="
+                  addTeamMemberForm.role = role.key;
+                  addTeamMemberForm.clearErrors('role');
+                "
+              >
+                <div
+                  :class="{
+                    'opacity-80':
+                      addTeamMemberForm.role && addTeamMemberForm.role != role.key,
+                  }"
+                >
+                  <!-- Role Name -->
+                  <div class="flex items-center mt-2">
+                    <div
+                      class="text-sm text-gray-600 dark:text-gray-400"
+                      :class="{ 'font-semibold': addTeamMemberForm.role == role.key }"
+                    >
+                      {{ role.name }}
+                    </div>
+
+                    <svg
+                      v-if="addTeamMemberForm.role == role.key"
+                      class="ms-2 h-5 w-5 text-green-400"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke-width="1.5"
+                      stroke="currentColor"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                  </div>
+
+                  <!-- Role Description -->
+                  <!-- <div class="mt-2 text-xs text-gray-600 dark:text-gray-400 text-start">
+                    {{ role.description }}
+                  </div> -->
+                </div>
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <template #actions>
+          <ActionMessage :on="addTeamMemberForm.recentlySuccessful" class="me-3">
+            Adicionado.
+          </ActionMessage>
+
+          <PrimaryButton
+            :class="{ 'opacity-25': addTeamMemberForm.processing }"
+            :disabled="addTeamMemberForm.processing"
+          >
+            Adicionar
+          </PrimaryButton>
+        </template>
+      </FormSection>
+    </div>
+
+    <div v-if="team.team_invitations.length > 0 && userPermissions.canAddTeamMembers">
+      <SectionBorder />
+
+      <!-- Team Member Invitations -->
+      <ActionSection class="mt-10 sm:mt-0">
+        <template #title> Convites de equipe pendentes </template>
+
+        <template #description>
+          Essas pessoas foram convidadas para sua equipe e receberam um e-mail de convite.
+          Eles podem ingressar na equipe aceitando o convite por e-mail.
+        </template>
+
+        <!-- Pending Team Member Invitation List -->
+        <template #content>
+          <div class="space-y-6">
+            <div
+              v-for="invitation in team.team_invitations"
+              :key="invitation.id"
+              class="flex items-center justify-between"
+            >
+              <div class="text-gray-600 dark:text-gray-400">
+                {{ invitation.email }}
+              </div>
+
+              <div class="flex items-center">
+                <!-- Cancel Team Invitation -->
+                <button
+                  v-if="userPermissions.canRemoveTeamMembers"
+                  class="cursor-pointer ms-6 text-sm text-red-500 focus:outline-none"
+                  @click="cancelTeamInvitation(invitation)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </ActionSection>
+    </div>
+
+    <div v-if="team.users.length > 0">
+      <SectionBorder />
+
+      <!-- Manage Team Members -->
+      <ActionSection class="mt-10 sm:mt-0">
+        <template #title> Membros do time </template>
+
+        <template #description> Todas as pessoas que fazem parte desta equipe. </template>
+
+        <!-- Team Member List -->
+        <template #content>
+          <div class="space-y-6">
+            <div
+              v-for="user in team.users"
+              :key="user.id"
+              class="flex items-center justify-between"
+            >
+              <div class="flex items-center">
+                <img
+                  class="w-8 h-8 rounded-full object-cover"
+                  :src="user.profile_photo_url"
+                  :alt="user.name"
+                />
+                <div class="ms-4 flex flex-col leading-tight">
+                  <div class="dark:text-white">{{ user.name }}</div>
+                  <div class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    {{ user.email }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center">
+                <!-- Manage Team Member Role -->
+                <button
+                  v-if="userPermissions.canUpdateTeamMembers && availableRoles.length"
+                  class="ms-2 text-sm text-gray-600 dark:text-gray-400 underline"
+                  @click="manageRole(user)"
+                >
+                  {{ displayableRole(user.pivot.role) }}
+                </button>
+
+                <div
+                  v-else-if="availableRoles.length"
+                  class="ms-2 text-sm text-gray-600 dark:text-gray-400"
+                >
+                  {{ displayableRole(user.pivot.role) }}
+                </div>
+
+                <!-- Leave Team -->
+                <button
+                  v-if="
+                    $page.props.auth.user.id === user.id &&
+                    userPermissions.canRemoveTeamMembers
+                  "
+                  class="cursor-pointer ms-6 text-sm text-red-500"
+                  @click="confirmLeavingTeam"
+                >
+                  Sair
+                </button>
+
+                <!-- Remove Team Member -->
+                <button
+                  v-else-if="userPermissions.canRemoveTeamMembers"
+                  class="cursor-pointer ms-6 text-sm text-red-500"
+                  @click="confirmTeamMemberRemoval(user)"
+                >
+                  Remover
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </ActionSection>
+    </div>
+
+    <div v-if="canManageGoaliDriverAssignments" class="mt-10">
+      <SectionBorder />
+      <ActionSection>
+        <template #title>Usuários vinculados aos gestores</template>
+        <template #description>
+          Defina quais usuários cada gestor pode consultar. Corridas em que o gestor for responsavel tambem permanecem visiveis.
+        </template>
+        <template #content>
+          <div v-if="goaliDriverManagers.length" class="space-y-4">
+            <div
+              v-for="manager in goaliDriverManagers"
+              :key="manager.id"
+              class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
+            >
+              <div>
+                <p class="font-medium text-gray-900 dark:text-white">{{ manager.name }}</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  {{ manager.role }} - {{ manager.driverIds.length }} vinculo(s)
+                </p>
+              </div>
+              <SecondaryButton type="button" @click="manageGoaliDriverAssignments(manager)">
+                Gerenciar vinculos
+              </SecondaryButton>
+            </div>
+          </div>
+          <p v-else class="text-sm text-gray-500 dark:text-gray-400">
+            Nao ha Admin ou Administrativo nesta equipe.
+          </p>
+        </template>
+      </ActionSection>
+    </div>
+
+    <DialogModal :show="Boolean(driverAssignmentManager)" @close="driverAssignmentManager = null">
+      <template #title>Vincular usuarios</template>
+      <template #content>
+        <p v-if="driverAssignmentManager" class="mb-4 text-sm text-gray-600 dark:text-gray-300">
+          Selecione os usuarios vinculados a {{ driverAssignmentManager.name }}.
+        </p>
+        <div v-if="availableGoaliAssignmentUsers.length" class="max-h-80 space-y-3 overflow-y-auto">
+          <label
+            v-for="user in availableGoaliAssignmentUsers"
+            :key="user.id"
+            class="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 p-3 dark:border-gray-700"
+          >
+            <input
+              v-model="driverAssignmentForm.driver_ids"
+              type="checkbox"
+              :value="user.id"
+              class="rounded border-gray-300 text-cyan-700 shadow-sm focus:ring-cyan-700 dark:border-gray-600 dark:bg-gray-800"
+            />
+            <span class="text-sm text-gray-800 dark:text-gray-200">{{ user.name }} ({{ user.role }})</span>
+          </label>
+        </div>
+        <p v-else class="text-sm text-gray-500 dark:text-gray-400">
+          Nao ha outros usuarios nesta equipe para vincular a este gestor.
+        </p>
+        <InputError :message="driverAssignmentForm.errors.driver_ids" class="mt-3" />
+      </template>
+      <template #footer>
+        <SecondaryButton type="button" @click="driverAssignmentManager = null">Cancelar</SecondaryButton>
+        <SecondaryButton
+          v-if="availableGoaliAssignmentUsers.length"
+          class="ms-3"
+          :class="{ 'opacity-25': driverAssignmentForm.processing }"
+          :disabled="driverAssignmentForm.processing"
+          @click="toggleAllGoaliAssignmentUsers"
+        >
+          {{ allGoaliAssignmentUsersSelected ? "Desmarcar todos" : "Atribuir todos" }}
+        </SecondaryButton>
+        <PrimaryButton
+          class="ms-3"
+          :class="{ 'opacity-25': driverAssignmentForm.processing }"
+          :disabled="driverAssignmentForm.processing"
+          @click="saveGoaliDriverAssignments"
+        >
+          Salvar vinculos
+        </PrimaryButton>
+      </template>
+    </DialogModal>
+
+    <!-- Role Management Modal -->
+    <DialogModal :show="currentlyManagingRole" @close="currentlyManagingRole = false">
+      <template #title> Alterar função </template>
+
+      <template #content>
+        <div v-if="managingRoleFor">
+          <div
+            class="relative z-0 mt-1 border border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer"
+          >
+            <button
+              v-for="(role, i) in availableRoles"
+              :key="role.key"
+              type="button"
+              class="relative px-4 py-3 inline-flex w-full rounded-lg focus:z-10 focus:outline-none focus:border-neutral-500 dark:focus:border-neutral-600 focus:ring-2 focus:ring-neutral-500 dark:focus:ring-neutral-600"
+              :class="{
+                'border-t border-gray-200 dark:border-gray-700 focus:border-none rounded-t-none':
+                  i > 0,
+                'rounded-b-none': i !== Object.keys(availableRoles).length - 1,
+              }"
+              @click="updateRoleForm.role = role.key"
+            >
+              <div
+                :class="{
+                  'opacity-50': updateRoleForm.role && updateRoleForm.role !== role.key,
+                }"
+              >
+                <!-- Role Name -->
+                <div class="flex items-center">
+                  <div
+                    class="text-sm text-gray-600 dark:text-gray-400"
+                    :class="{ 'font-semibold': updateRoleForm.role === role.key }"
+                  >
+                    {{ role.name }}
+                  </div>
+
+                  <svg
+                    v-if="updateRoleForm.role == role.key"
+                    class="ms-2 h-5 w-5 text-green-400"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.5"
+                    stroke="currentColor"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+
+                <!-- Role Description -->
+                <!-- <div class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                  {{ role.description }}
+                </div> -->
+              </div>
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <SecondaryButton @click="currentlyManagingRole = false"> Cancel </SecondaryButton>
+
+        <PrimaryButton
+          class="ms-3"
+          :class="{ 'opacity-25': updateRoleForm.processing }"
+          :disabled="updateRoleForm.processing"
+          @click="updateRole"
+        >
+          Confirmar
+        </PrimaryButton>
+      </template>
+    </DialogModal>
+
+    <!-- Leave Team Confirmation Modal -->
+    <ConfirmationModal
+      :show="confirmingLeavingTeam"
+      @close="confirmingLeavingTeam = false"
+    >
+      <template #title> Sair da equipe </template>
+
+      <template #content> Tem certeza de que deseja sair desta equipe? </template>
+
+      <template #footer>
+        <SecondaryButton @click="confirmingLeavingTeam = false"> Cancel </SecondaryButton>
+
+        <DangerButton
+          class="ms-3"
+          :class="{ 'opacity-25': leaveTeamForm.processing }"
+          :disabled="leaveTeamForm.processing"
+          @click="leaveTeam"
+        >
+          Sair
+        </DangerButton>
+      </template>
+    </ConfirmationModal>
+
+    <!-- Remove Team Member Confirmation Modal -->
+    <ConfirmationModal
+      :show="teamMemberBeingRemoved"
+      @close="teamMemberBeingRemoved = null"
+    >
+      <template #title> Remover membro da equipe </template>
+
+      <template #content>
+        Tem certeza de que deseja remover essa pessoa da equipe?
+      </template>
+
+      <template #footer>
+        <SecondaryButton @click="teamMemberBeingRemoved = null"> Cancel </SecondaryButton>
+
+        <DangerButton
+          class="ms-3"
+          :class="{ 'opacity-25': removeTeamMemberForm.processing }"
+          :disabled="removeTeamMemberForm.processing"
+          @click="removeTeamMember"
+        >
+          Remover
+        </DangerButton>
+      </template>
+    </ConfirmationModal>
+  </div>
+</template>

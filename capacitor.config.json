@@ -1,0 +1,13 @@
+{
+  "appId": "com.vex.app",
+  "appName": "GOALI",
+  "webDir": "public/build",
+  "server": {
+    "url": "https://goali.com.br/",
+    "cleartext": false,
+    "allowNavigation": [
+      "goali.com.br",
+      "www.goali.com.br"
+    ]
+  }
+}
