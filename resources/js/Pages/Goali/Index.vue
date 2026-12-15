@@ -966,6 +966,8 @@ onBeforeUnmount(() => {
 
 :deep(#goali-trips-datatable th:nth-child(7)),
 :deep(#goali-trips-datatable td:nth-child(7)) {
+  width: 22rem !important;
+  min-width: 18rem !important;
   max-width: 22rem;
   overflow-wrap: anywhere;
   white-space: normal;
