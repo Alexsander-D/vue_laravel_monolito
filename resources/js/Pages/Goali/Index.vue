@@ -683,7 +683,7 @@ onBeforeUnmount(() => {
                       </p>
                       <div class="mt-0.5 flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
                         <img v-if="record.driver?.profile_photo_url" :src="record.driver.profile_photo_url"
-                          :alt="record.driver.name" class="h-7 w-7 rounded-full object-cover" loading="lazy" />
+                          :alt="record.driver.name" class="h-14 w-14 shrink-0 rounded-full object-cover" loading="lazy" />
                         <span>{{ record.driver?.name || "—" }}</span>
                       </div>
                     </div>
