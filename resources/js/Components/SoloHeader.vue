@@ -138,7 +138,7 @@ onUnmounted(() => {
         :href="$page.props.auth?.user ? route('dashboard') : route('goali.form')"
         :aria-label="logoText || currentTeamName || 'Logomarca'">
         <img v-if="logoImage" :src="logoImage" :alt="currentTeamName || 'Logomarca'"
-          class="h-auto w-24 max-w-full bg-transparent object-contain sm:w-28 lg:w-32" />
+          class="h-auto w-40 max-w-full bg-transparent object-contain sm:w-48 lg:w-56" />
         <span v-else-if="logoText" class="text-lg font-semibold stringColor sm:text-xl">
           {{ logoText }}
         </span>
