@@ -11,6 +11,7 @@ use App\Models\Spatie\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class GoaliTripTest extends TestCase
@@ -1197,6 +1198,54 @@ class GoaliTripTest extends TestCase
                 ->where('summary.amount', 50)
                 ->where('summary.receivable', 75)
                 ->where('summary.companyProfit', 30));
+    }
+
+    public function test_admin_export_includes_driver_value_and_company_profit_columns(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Exportação',
+            'email' => 'admin-export@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        $this->attachToGoaliTeam($admin, 'Admin');
+
+        GoaliTrip::create([
+            'user_id' => $admin->id,
+            'driver_id' => $admin->id,
+            'travel_date' => now()->toDateString(),
+            'travel_time' => '12:00',
+            'status' => 'ENTRADA',
+            'trip_status' => 'Pago',
+            'solicitation' => 'IMB',
+            'trip_code' => 'GOALI-123',
+            'origin' => 'Origem',
+            'destination' => 'Destino',
+            'passenger' => 'Passageiro exportação',
+            'observation' => 'Observação exportada',
+            'responsible' => $admin->name,
+            'amount' => '150.00',
+            'company_profit' => '25.00',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('goali.export'))->assertOk();
+        $filePath = $response->baseResponse->getFile()->getPathname();
+
+        try {
+            $spreadsheet = IOFactory::load($filePath);
+            $rows = $spreadsheet->getActiveSheet()->toArray();
+            $this->assertSame([
+                'ID', 'Data', 'Horário', 'Tipo', 'Status da corrida', 'Solicitação', 'Código da Viagem',
+                'Origem', 'Destino', 'Passageiro', 'Observação', 'Motorista', 'Responsável',
+                'Valor do motorista (R$)', 'Lucro da empresa (R$)', 'Cancelada por',
+            ], $rows[0]);
+            $this->assertEquals(150, $rows[1][13]);
+            $this->assertEquals(25, $rows[1][14]);
+            $this->assertSame('Observação exportada', $rows[1][10]);
+            $spreadsheet->disconnectWorksheets();
+        } finally {
+            unlink($filePath);
+        }
     }
 
     public function test_cancelled_trips_are_hidden_until_their_status_is_selected(): void

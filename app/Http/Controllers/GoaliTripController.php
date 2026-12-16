@@ -407,7 +407,7 @@ class GoaliTripController extends Controller
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('relatorio_goali');
-        $headers = ['ID', 'Data', 'Horário', 'Tipo', 'Status da corrida', 'Solicitação', 'Código da Viagem', 'Origem', 'Destino', 'Passageiro', 'Observação', 'Motorista', 'Responsável', 'Valor (R$)', 'Cancelada por'];
+        $headers = ['ID', 'Data', 'Horário', 'Tipo', 'Status da corrida', 'Solicitação', 'Código da Viagem', 'Origem', 'Destino', 'Passageiro', 'Observação', 'Motorista', 'Responsável', 'Valor do motorista (R$)', 'Lucro da empresa (R$)', 'Cancelada por'];
 
         foreach ($headers as $index => $header) {
             $sheet->setCellValue(Coordinate::stringFromColumnIndex($index + 1) . '1', $header);
@@ -430,6 +430,7 @@ class GoaliTripController extends Controller
                 $record->driver?->name ?? '',
                 $record->responsibleUser?->name ?? $record->responsible,
                 (float) $record->amount,
+                (float) ($record->company_profit ?? 0),
                 $record->cancelled_by_role
                     ? $record->cancelled_by_role . ': ' . $record->cancelled_by_name
                     : '',
