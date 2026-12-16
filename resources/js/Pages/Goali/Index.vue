@@ -918,6 +918,8 @@ onBeforeUnmount(() => {
   white-space: normal;
 }
 
+:deep(#goali-trips-datatable th:nth-child(2)),
+:deep(#goali-trips-datatable td:nth-child(2)),
 :deep(#goali-trips-datatable th:nth-child(3)),
 :deep(#goali-trips-datatable td:nth-child(3)),
 :deep(#goali-trips-datatable th:nth-child(4)),
