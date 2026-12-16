@@ -745,7 +745,8 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <div class="goali-table-scroll col-span-12 hidden min-w-0 lg:block" tabindex="0"
+          <div class="goali-table-scroll col-span-12 hidden min-w-0 lg:block"
+            :class="props.isAdmin ? 'goali-table-scroll--admin' : 'goali-table-scroll--standard'" tabindex="0"
             aria-label="Tabela de corridas. Role horizontalmente para visualizar todas as colunas.">
             <Datatable class="w-full min-w-0" :thead="tableHeaders" :tbody="tableData" :row-columns="tableColumns"
               :column-renderers="tableColumnRenderers" :id="tableId" :order-by="[]" :row-class="tripRowClass"
@@ -910,6 +911,26 @@ onBeforeUnmount(() => {
   white-space: normal;
 }
 
+:deep(#goali-trips-datatable th:nth-child(3)),
+:deep(#goali-trips-datatable td:nth-child(3)),
+:deep(#goali-trips-datatable th:nth-child(4)),
+:deep(#goali-trips-datatable td:nth-child(4)),
+:deep(#goali-trips-datatable th:nth-child(5)),
+:deep(#goali-trips-datatable td:nth-child(5)) {
+  width: 1% !important;
+  white-space: nowrap;
+}
+
+.goali-table-scroll--admin :deep(#goali-trips-datatable th:nth-child(12)),
+.goali-table-scroll--admin :deep(#goali-trips-datatable td:nth-child(12)),
+.goali-table-scroll--admin :deep(#goali-trips-datatable th:nth-child(13)),
+.goali-table-scroll--admin :deep(#goali-trips-datatable td:nth-child(13)),
+.goali-table-scroll--standard :deep(#goali-trips-datatable th:nth-child(11)),
+.goali-table-scroll--standard :deep(#goali-trips-datatable td:nth-child(11)) {
+  width: 1% !important;
+  white-space: nowrap;
+}
+
 :deep(#goali-trips-datatable th:nth-child(7)),
 :deep(#goali-trips-datatable td:nth-child(7)) {
   width: 22rem !important;
@@ -919,8 +940,8 @@ onBeforeUnmount(() => {
   white-space: normal;
 }
 
-:deep(#goali-trips-datatable th:nth-last-child(2)),
-:deep(#goali-trips-datatable td:nth-last-child(2)) {
+.goali-table-scroll--admin :deep(#goali-trips-datatable th:nth-last-child(2)),
+.goali-table-scroll--admin :deep(#goali-trips-datatable td:nth-last-child(2)) {
   min-width: 16rem;
   max-width: 24rem;
   overflow-wrap: anywhere;
