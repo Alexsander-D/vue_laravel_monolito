@@ -152,15 +152,6 @@ const canAdvanceTripStatus = (record) => (
   !props.isAdmin && !props.isAdministrative && props.isDriver && canDriverEditTrip(record)
 );
 const tableId = "goali-trips-datatable";
-const tableScroll = ref(null);
-const scrollTable = (direction) => {
-  const element = tableScroll.value;
-  if (!element) {
-    return;
-  }
-
-  element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: "smooth" });
-};
 const tableHeaders = computed(() => [
   { name: "Data" },
   { name: "Tipo" },
@@ -754,25 +745,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <div class="col-span-12 hidden items-center justify-end gap-3 rounded-t-md bg-cyan-50 px-3 py-2 text-sm text-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-100 lg:flex">
-            <div class="flex shrink-0 gap-2">
-              <button type="button" aria-label="Rolar tabela para a esquerda"
-                class="goali-scroll-button" @click="scrollTable(-1)">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
-              </button>
-              <button type="button" aria-label="Rolar tabela para a direita"
-                class="goali-scroll-button" @click="scrollTable(1)">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div ref="tableScroll" class="goali-table-scroll col-span-12 hidden min-w-0 lg:block" tabindex="0"
+          <div class="goali-table-scroll col-span-12 hidden min-w-0 lg:block" tabindex="0"
             aria-label="Tabela de corridas. Role horizontalmente para visualizar todas as colunas.">
             <Datatable class="w-full min-w-0" :thead="tableHeaders" :tbody="tableData" :row-columns="tableColumns"
               :column-renderers="tableColumnRenderers" :id="tableId" :order-by="[]" :row-class="tripRowClass"
@@ -920,26 +893,6 @@ onBeforeUnmount(() => {
 
 .goali-table-scroll::-webkit-scrollbar-thumb:hover {
   background-color: #155e75;
-}
-
-.goali-scroll-button {
-  display: inline-flex;
-  height: 2.75rem;
-  width: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: .375rem;
-  background-color: #0e7490;
-  color: #fff;
-}
-
-.goali-scroll-button:hover {
-  background-color: #155e75;
-}
-
-.goali-scroll-button:focus-visible {
-  outline: 3px solid #0891b2;
-  outline-offset: 2px;
 }
 
 :deep(#goali-trips-datatable),
