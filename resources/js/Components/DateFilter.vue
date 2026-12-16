@@ -1,16 +1,26 @@
 <script setup>
 import { defineProps, defineEmits } from "vue";
 import TextInput from "@/Components/TextInput.vue";
+import InputError from "@/Components/InputError.vue";
 
 const props = defineProps({
-  startDate: String,
-  endDate: String,
+  startDate: { type: String, default: "" },
+  endDate: { type: String, default: "" },
+  error: { type: String, default: "" },
 });
 
-const emit = defineEmits(["update:startDate", "update:endDate", "submit"]);
+const emit = defineEmits(["update:startDate", "update:endDate", "submit", "change"]);
 
 const submitForm = () => {
   emit("submit");
+};
+const updateStartDate = (event) => {
+  emit("update:startDate", event.target.value);
+  emit("change");
+};
+const updateEndDate = (event) => {
+  emit("update:endDate", event.target.value);
+  emit("change");
 };
 </script>
 
@@ -24,11 +34,12 @@ const submitForm = () => {
         <TextInput
           type="date"
           :value="startDate"
+          :max="endDate || undefined"
           class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           autocomplete="off"
           @blur="submitForm"
           @keyup.enter="submitForm"
-          @input="$emit('update:startDate', $event.target.value)"
+          @input="updateStartDate"
         />
       </div>
 
@@ -43,13 +54,15 @@ const submitForm = () => {
         <TextInput
           type="date"
           :value="endDate"
+          :min="startDate || undefined"
           class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
           autocomplete="off"
           @blur="submitForm"
           @keyup.enter="submitForm"
-          @input="$emit('update:endDate', $event.target.value)"
+          @input="updateEndDate"
         />
       </div>
     </div>
+    <InputError v-if="error" :message="error" class="mt-1" />
   </div>
 </template>

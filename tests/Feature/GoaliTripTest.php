@@ -1159,6 +1159,24 @@ class GoaliTripTest extends TestCase
                 ->where('records', fn ($records) => ! collect($records[0])->has('company_profit')));
     }
 
+    public function test_goali_index_rejects_end_date_before_start_date(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Filtro de Data',
+            'email' => 'admin-date-filter@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        $this->attachToGoaliTeam($admin, 'Admin');
+
+        $this->actingAs($admin)
+            ->get(route('goali.index', [
+                'startDate' => now()->toDateString(),
+                'endDate' => now()->subDay()->toDateString(),
+            ]))
+            ->assertSessionHasErrors('endDate');
+    }
+
     public function test_trip_value_totals_include_the_requested_statuses_for_assigned_trips(): void
     {
         $admin = User::create([

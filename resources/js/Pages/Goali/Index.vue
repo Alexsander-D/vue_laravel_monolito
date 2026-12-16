@@ -2,6 +2,7 @@
 import BaseLayout from "@/Layouts/BaseLayout.vue";
 import Select from "@/Components/Select.vue";
 import Datatable from "@/Components/Datatable.vue";
+import DateFilter from "@/Components/DateFilter.vue";
 import TextInput from "@/Components/TextInput.vue";
 import TextArea from "@/Components/TextArea.vue";
 import InputError from "@/Components/InputError.vue";
@@ -69,6 +70,14 @@ const dateFilters = useForm({
   startDate: props.filters.startDate || "",
   endDate: props.filters.endDate || "",
 });
+const dateRangeInvalid = computed(() => (
+  dateFilters.startDate && dateFilters.endDate && dateFilters.endDate < dateFilters.startDate
+));
+const dateRangeError = computed(() => (
+  dateFilters.errors.endDate
+  || dateFilters.errors.startDate
+  || (dateRangeInvalid.value ? "A data final deve ser igual ou posterior à data inicial." : "")
+));
 const appliedDateFilters = ref({
   startDate: props.filters.startDate || "",
   endDate: props.filters.endDate || "",
@@ -270,13 +279,13 @@ watch([mobileSearch, () => props.records], () => { mobilePage.value = 1; });
 const applyFilters = (dateRange = appliedDateFilters.value) => {
   const filterData = { ...dateRange, ...filters.data() };
   const filterKey = getFilterKey(filterData);
+  dateFilters.clearErrors();
+  filters.clearErrors();
   if (filterKey === lastAppliedFilterKey) {
     return;
   }
 
   lastAppliedFilterKey = filterKey;
-  dateFilters.clearErrors();
-  filters.clearErrors();
   router.get(route("goali.index"), filterData, {
     preserveState: true,
     preserveScroll: true,
@@ -288,11 +297,11 @@ const applyFilters = (dateRange = appliedDateFilters.value) => {
   });
 };
 const applyDateFilters = () => {
+  if (dateRangeInvalid.value) {
+    return;
+  }
+
   appliedDateFilters.value = { ...dateFilters.data() };
-  filters.driverId = null;
-  filters.solicitation = [];
-  filters.passenger = "";
-  filters.responsible = "";
   applyFilters(appliedDateFilters.value);
 };
 let dateFilterTimeout;
@@ -529,15 +538,13 @@ onBeforeUnmount(() => {
           <form
             class="col-span-12 grid min-w-0 grid-cols-1 gap-3 border-b border-gray-200 px-3 py-4 dark:border-gray-700 sm:grid-cols-2 sm:px-5 xl:grid-cols-2"
             @submit.prevent="applyDateFilters">
-            <label class="filter-label">Data inicial
-              <TextInput v-model="dateFilters.startDate" type="date" class="mt-1 block w-full"
-                @input="scheduleDateFilterApply" />
-            </label>
-            <label class="filter-label">Data final
-              <TextInput v-model="dateFilters.endDate" type="date" class="mt-1 block w-full"
-                @input="scheduleDateFilterApply" />
-              <InputError :message="dateFilters.errors.endDate || dateFilters.errors.startDate" />
-            </label>
+            <DateFilter
+              v-model:startDate="dateFilters.startDate"
+              v-model:endDate="dateFilters.endDate"
+              :error="dateRangeError"
+              class="col-span-2 !mt-0"
+              @change="scheduleDateFilterApply"
+            />
           </form>
 
           <form
